@@ -1,0 +1,14 @@
+{
+  "name": "sql-atlas",
+  "private": true,
+  "scripts": {
+    "build": "node Client/build.mjs",
+    "test": "node --test Tests/*.test.mjs"
+  },
+  "dependencies": {
+    "monaco-editor": "0.52.2",
+    "sql-formatter": "15.10.1",
+    "esbuild": "0.28.2"
+  },
+  "devDependencies": { "playwright-core": "1.66.0" }
+}

@@ -5,3 +5,7 @@ Src/bin
 Src/obj
 !Dockerfile
 !Database.Dockerfile
+!Client
+!Client/**
+!package*.json
+Src/wwwroot/vendor

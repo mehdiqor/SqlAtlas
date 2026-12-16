@@ -10,3 +10,4 @@ ChatGPT Image*.png
 *.user
 TestResults/
 *.log
+Src/wwwroot/vendor/
