@@ -11,7 +11,6 @@ builder.Services.AddControllers();
 builder.Services.AddOpenApi();
 builder.Services.AddSingleton<IValidator<QueryRequest>, QueryValidator>();
 builder.Services.AddSingleton<Catalog>();
-builder.Services.AddSingleton<QueryEngine>();
 builder.Services.AddSingleton<Lab>();
 builder.Services.AddSingleton<ILab>(s => s.GetRequiredService<Lab>());
 builder.Services.AddHostedService(s => s.GetRequiredService<Lab>());

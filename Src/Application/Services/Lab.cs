@@ -9,7 +9,7 @@ using SqlAtlas.Infrastructure.Services;
 namespace SqlAtlas.Application.Services;
 
 // A tab owns a physical connection. Disconnect always rolls back uncommitted changes.
-public sealed class Lab(Catalog catalog, QueryEngine engine) : BackgroundService, ILab
+public sealed class Lab(Catalog catalog) : BackgroundService, ILab
 {
     private sealed class Slot(SqlConnection db, string name)
     {

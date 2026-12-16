@@ -8,7 +8,7 @@ using SqlAtlas.Framework.Utilities;
 
 namespace SqlAtlas.Infrastructure.Services;
 
-public sealed class QueryEngine
+public static class QueryEngine
 {
     private static async Task ToggleAsync(SqlConnection db, QueryRequest query, bool enabled, CancellationToken ct)
     {

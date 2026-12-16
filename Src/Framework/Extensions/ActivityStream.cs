@@ -1,12 +1,14 @@
 using System.Net.WebSockets;
 using System.Text.Json;
+using SqlAtlas.Application.Contracts;
+using SqlAtlas.Infrastructure.Services;
 
-namespace SqlAtlas;
+namespace SqlAtlas.Framework.Extensions;
 
 public static class ActivityStream
 {
     // A read-only connection remains independent of blocked student tabs.
-    public static async Task StreamAsync(HttpContext context, Catalog catalog, QueryEngine engine)
+    public static async Task StreamAsync(HttpContext context, Catalog catalog)
     {
         if (!context.WebSockets.IsWebSocketRequest ||
             context.Request.Headers.Origin != $"{context.Request.Scheme}://{context.Request.Host}")
@@ -29,7 +31,7 @@ public static class ActivityStream
             do
             {
                 if (receive.IsCompleted) break;
-                var activity = await engine.RunAsync(db, statement, ct);
+                var activity = await QueryEngine.RunAsync(db, statement, ct);
                 var data = JsonSerializer.SerializeToUtf8Bytes(activity.Grids.FirstOrDefault()?.Rows);
                 await socket.SendAsync(data.AsMemory(), WebSocketMessageType.Text, true, ct);
             }
