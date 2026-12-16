@@ -5,7 +5,6 @@
 .idea/
 node_modules/
 SQL_Server_Interactive_Course.html
-ChatGPT Image*.png
 *.deb
 *.user
 TestResults/

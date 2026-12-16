@@ -4,6 +4,14 @@ An interactive SQL Server course in Persian and English. Work through 73 lessons
 
 ![Course overview](Docs/overview.png)
 
+## Try the demo without Docker
+
+Browse the [project images](Demo/) or open the [standalone HTML demo](Demo/Demo.html). On GitHub, choose **Download raw file**, then open the downloaded file in your browser. It works offline.
+
+For a quick test, open **SQL Lab**. The first query shows sales for eight cities. Add `LIMIT 3` before the final semicolon and press **Ctrl + Enter** to see the top three.
+
+The demo runs SQLite in your browser. For T-SQL, actual execution plans and multi-session exercises, [run the full SQL Server app](#run-locally).
+
 ## Run locally
 
 Use Docker Desktop with Linux containers on x86-64. This is a disposable, single-user development lab. The Compose file accepts the SQL Server Developer license, enables Agent and installs Full-Text Search. Only use it for development and testing.
