@@ -292,7 +292,7 @@ function home() {
 <h1>SQL Server<br><span>Beyond the Basics</span></h1>
 <div class="meta flex"><span>${icon("layers", 16)}5 chapters</span><span>${icon("book", 16)}${all.length} lessons</span><span>${icon("quiz", 16)}5 quizzes</span></div>
 <div class="actions"><button class="primary" onclick="go('${next?.id || "1-1"}')">${next ? (done.size ? "Continue learning" : "Start learning") : "Review course"} ${icon("right")}</button><button onclick="go('lab')">${icon("lab")} SQL Lab</button></div></section>
-<div class="flex head"><h2>Course curriculum</h2><span class="spacer"></span><button class="plain" id="expand" onclick="expandAll()">Expand all ${icon("chev", 15)}</button></div>
+${showSessionHome()}<div class="flex head"><h2>Course curriculum</h2><span class="spacer"></span><button class="plain" id="expand" onclick="expandAll()">Expand all ${icon("chev", 15)}</button></div>
 ${chapters
         .map((c, i) => {
             let n = c.lessons.filter((l) => done.has(l.id)).length;
@@ -568,7 +568,7 @@ function go(id) {
         !all.some((l) => l.id === id)
     )
         id = "home";
-    editor?.destroy();
+    stopMonitor(); editor?.destroy();
     editor = null;
     document.body.classList.toggle("workbench", id === "lab");
     current = id;

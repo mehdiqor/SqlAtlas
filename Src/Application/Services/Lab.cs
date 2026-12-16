@@ -28,6 +28,7 @@ public sealed class Lab(Catalog catalog, QueryEngine engine) : BackgroundService
             if (resetting.Contains(database)) throw new LabException(ErrorKeys.Busy);
             if (!slots.TryGetValue(request.Session, out var existing))
             {
+                if (request.PreviousSpid.HasValue) throw new LabException(ErrorKeys.Expired);
                 if (slots.Count >= 32) throw new LabException(ErrorKeys.Capacity);
                 slots[request.Session] = existing = new Slot(catalog.Student(database),database);
             }

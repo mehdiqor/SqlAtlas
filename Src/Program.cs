@@ -1,5 +1,13 @@
 using FluentValidation;
 using SqlAtlas;
+
+if (args.Contains("--probe"))
+{
+    using var client = new HttpClient { Timeout = TimeSpan.FromSeconds(4) };
+    using var response = await client.GetAsync("http://127.0.0.1:8080/health");
+    Environment.ExitCode = response.IsSuccessStatusCode ? 0 : 1;
+    return;
+}
 var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddControllers();
 builder.Services.AddOpenApi();
@@ -35,6 +43,8 @@ app.Use(async (ctx,next) =>
         await ctx.Response.WriteAsJsonAsync(new {error=key.Text()});
     }
 });
+app.UseWebSockets();
+app.MapGet("/activity",ActivityStream.StreamAsync);
 app.UseDefaultFiles();
 app.UseStaticFiles();
 app.MapOpenApi();

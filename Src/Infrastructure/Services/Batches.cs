@@ -19,7 +19,9 @@ public static partial class Batches
             number++;
             if (depth == 0 && quote == '\0' && Separator().Match(line) is { Success: true } match)
             {
-                var count = match.Groups[1].Success ? int.Parse(match.Groups[1].Value[..Math.Min(6,match.Groups[1].Length)]) : 1;
+                var count = 1;
+                if (match.Groups[1].Success && !int.TryParse(match.Groups[1].Value, out count))
+                    throw new LabException(ErrorKeys.TooLarge);
                 if (count < 1 || count > 100 - total) throw new LabException(ErrorKeys.TooLarge);
                 var sql = buffer.ToString();
                 if (!string.IsNullOrWhiteSpace(sql))

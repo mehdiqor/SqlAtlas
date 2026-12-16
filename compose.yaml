@@ -28,6 +28,13 @@ services:
       sql:
         condition: service_healthy
     networks: [sandbox, front]
+    healthcheck:
+      test: ["CMD", "dotnet", "SqlAtlas.dll", "--probe"]
+      interval: 20s
+      timeout: 8s
+      retries: 5
+      start_period: 4m
+      start_interval: 4s
 networks:
   sandbox:
     internal: true

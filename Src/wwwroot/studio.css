@@ -25,3 +25,27 @@
 .planTree li{list-style:none;padding:5px 0}.planTree li>div{border:1px solid var(--line);border-left:3px solid var(--accent);background:var(--panel);border-radius:8px;padding:10px 14px;min-width:220px;width:fit-content}
 .planTree b{color:var(--accent)}.brief .flex,.runbar{flex-wrap:wrap}
 @media(max-width:760px){#filterSchema{display:none}.schema #tree{display:block;max-height:150px}.schema #tree .objectGroup{display:inline-block;vertical-align:top;min-width:48%}.runbar{gap:4px;padding:7px}.runbar button{font-size:11px}.resultsHead{gap:4px}.labTitle .eyebrow{font-size:9px}.labTitle h1{font-size:25px}#tabs{height:44px}.lessonBar span{display:none}}
+
+#tree .objectGroup[open]>summary{background:none;color:var(--muted)}
+#tree .objectGroup details:not([open]) summary{background:transparent}
+#tree .objectGroup details:not([open]) .chev{transform:rotate(-90deg)}
+#tree .objectGroup details:not([open]) summary:hover{background:var(--accentbg)}
+#run:hover{color:#092f27}
+#run{min-width:115px;letter-spacing:0}
+.startLabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:13px;margin:18px 0}
+.startLabs button{text-align:left;padding:17px 18px;font-size:14px;gap:14px;background:var(--paper);border-radius:13px;letter-spacing:-.3px}
+.startLabs button:hover{border-color:var(--accent);background:var(--accentbg)}
+.startLabs svg{color:var(--accent)}
+.startLabs small{display:block;color:var(--muted);font-size:11px;margin-top:3px;font-weight:450;letter-spacing:0}
+.sessionList{padding:10px 15px;display:flex;align-items:center;gap:13px;overflow:auto;white-space:nowrap;font-size:12px;background:var(--panel);border:1px solid var(--line);border-radius:10px;margin-bottom:12px}
+.sessionCard{border-left:2px solid var(--accent);padding:3px 12px}.sessionCard span{display:block;color:var(--muted);font-size:11px}
+.sessionCard.blocked{border-color:#e68630}.blocked span{color:var(--bad)}
+.lessonhead~.panel{position:relative}
+.lessonhead~.panel:has(.codehead){padding:24px;background:#10212c;color:#eaf8fc;border-color:#263e49}
+.lessonhead~.panel:has(.codehead) :is(.kicker,.recall summary,.plain){color:#8ce4cb}
+.lessonhead~.panel:has(.codehead) button{background:#234451;color:white;border:0}
+.lessonhead~.panel:has(.codehead) .result{color:var(--ink)}
+.lessonhead~.panel:has(.codehead) pre{padding:14px 0}
+.lessonhead~.panel:has(.codehead) .codehead{margin-top:15px}
+@media(max-width:1100px){.startLabs button{padding:13px;font-size:13px}.startLabs svg:last-child{display:none}.startLabs{gap:7px}}
+@media(max-width:760px){.startLabs{display:flex;overflow:auto;scrollbar-width:thin;padding-bottom:5px}.startLabs button{flex:none}.lessonhead~.panel:has(.codehead){padding:15px}.lessonhead~.panel .plain{font-size:12px}}

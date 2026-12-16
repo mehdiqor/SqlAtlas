@@ -80,9 +80,9 @@ function openLesson(id){
 function openProject(i){active=makeTab('SqlLearning',projects[i][2],projects[i][0]);persist();go('lab')}
 function labpage(){
  return `<div class="labTitle flex"><div><div class="eyebrow flex"><i class="led"></i> SQL SERVER 2022 <span> / </span> DEVELOPER</div><h1>Query workspace</h1></div><div class="spacer"></div>
- <button onclick="showDialog('Guide')">${icon('book',16)} Lab guide</button>
+ <button id="watch" onclick="toggleMonitor()" aria-pressed="false">${icon('speed',16)} Activity</button><button onclick="showDialog('Guide')">${icon('book',16)} Lab guide</button>
  <button onclick="showDialog('History')">History</button><button class="taskButton" onclick="showDialog('Challenges')">${icon('level',16)} Challenges</button></div>
- <div id="labAlert" role="alert"></div><div class="studio"><section class="schema"><div class="schemaTop flex">${icon('db',17)}<select id="dataset" aria-label="Database" onchange="newDatabase(this.value)">${labs.map(n=>`<option>${n}</option>`).join('')}</select></div>
+ <div id="activity"></div><div id="labAlert" role="alert"></div><div class="studio"><section class="schema"><div class="schemaTop flex">${icon('db',17)}<select id="dataset" aria-label="Database" onchange="newDatabase(this.value)">${labs.map(n=>`<option>${n}</option>`).join('')}</select></div>
  <div class="treeTitle flex">Explorer<span class="spacer"></span><button class="plain" onclick="refreshTree()">Refresh</button><button class="plain" onclick="resetLab()">Reset</button></div>
  <input id="filterSchema" placeholder="Find objects…" aria-label="Filter schema" oninput="paintTree()"><div id="tree"></div></section>
  <div class="bench"><div id="tabs"></div><div id="task"></div>
@@ -96,6 +96,7 @@ function labpage(){
 function mountLab(){
  if(current!=='lab')return
  selectTab(active.key)
+ if(active.group)toggleMonitor()
 }
 function selectTab(key){
  const t=tabs.find(x=>x.key===key)
@@ -202,7 +203,7 @@ async function executeTab(grade){
  showAlert('');render()
  recent=[{sql,db:t.db},...recent.filter(r=>r.sql!==sql)].slice(0,40);persist()
  try{
- const out=await request(t.db+'/execute','POST',{session,sql,plan:!!t.plan,statistics:!!t.stats})
+ const out=await request(t.db+'/execute','POST',{session,sql,previousSpid:t.spid,plan:!!t.plan,statistics:!!t.stats})
  if(t.session!==session)return
  t.output=out;t.spid=out.spid;t.tran=out.transactions
  if(!out.results.length&&!out.error)t.section=out.plans.length?'Plan':'Messages'
@@ -217,7 +218,7 @@ async function executeTab(grade){
  }finally{await request('sessions/'+ref,'DELETE')}
  }
  if(/\b(create|drop|alter)\b/i.test(sql)&&!t.tran&&t.db===active.db&&current==='lab')await refreshTree()
- }catch(e){if(t.session===session){t.output={error:e.message};t.tran=0;t.spid=null}}
+ }catch(e){if(t.session===session){t.output={error:e.message};await disconnect(t);t.busy=false;render()}}
  finally{if(t.session===session){t.busy=false;render()}}
 }
 function render(){
@@ -255,4 +256,25 @@ function planTree(xml){
  return `<li><div><b>${esc(el.getAttribute('PhysicalOp'))}</b><br>Actual ${count} · Estimate ${Number(el.getAttribute('EstimateRows')).toFixed(1)}<br>Subtree cost ${esc(el.getAttribute('EstimatedTotalSubtreeCost'))}</div>${children.length?'<ul>'+children.map(node).join('')+'</ul>':''}</li>`
  }
  return '<ul class="planTree">'+[...doc.querySelectorAll('QueryPlan > RelOp')].map(node).join('')+'</ul><details><summary>Showplan XML</summary><pre>'+esc(xml)+'</pre></details>'
+}
+let activitySocket
+function stopMonitor(){
+ if(activitySocket){activitySocket.onclose=null;activitySocket.close();activitySocket=null}
+}
+function toggleMonitor(){
+ const box=$('activity')
+ if(activitySocket){stopMonitor();box.innerHTML='';$('watch').setAttribute('aria-pressed','false');return}
+ $('watch').setAttribute('aria-pressed','true')
+ box.innerHTML='<div class="sessionList">Connecting…</div>'
+ const socket=activitySocket=new WebSocket((location.protocol==='https:'?'wss://':'ws://')+location.host+'/activity')
+ socket.onmessage=event=>{
+ const rows=JSON.parse(event.data)||[]
+ box.innerHTML='<div class="sessionList"><div class="flex"><i class="led"></i> Live sessions</div>'+
+ (rows.map(([spid,db,state,depth,blocker,wait,ms,elapsed])=>`<div class="sessionCard ${blocker?'blocked':''}"><b>SPID ${spid} · ${esc(db)}</b><span>${blocker?'Waiting for SPID '+blocker+' · '+esc(wait)+' · '+ms+' ms':esc(state)+' · '+depth+' open transactions'+(elapsed?' · '+elapsed+' ms':'')}</span></div>`).join('')||'Run a query to open a session.')+'</div>'
+ }
+ socket.onclose=()=>{activitySocket=null;box.innerHTML='';$('watch')?.setAttribute('aria-pressed','false')}
+}
+function showSessionHome(){
+ const links=[['db','Retail analytics','500K orders · 11 tables',"newDatabase('NovaRetail')"],['speed','Execution plans','Compare two query plans',"openLesson('3-12')"],['lock','Deadlock lab','Two concurrent sessions',"openLesson('4-6')"]]
+ return '<div class="startLabs">'+links.map(([k,label,sub,action])=>`<button onclick="${action.startsWith('new')?"active=makeTab('NovaRetail',tasks[0][3],'Branch sales');go('lab')":action}">${icon(k,22)}<span class="spacer">${label}<small>${sub}</small></span>${icon('right',16)}</button>`).join('')+'</div>'
 }
