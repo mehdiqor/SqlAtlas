@@ -15,8 +15,14 @@ public sealed class Catalog(IConfiguration config, IWebHostEnvironment host, ILo
     private SqlConnection Connect(string database, string login, string password) =>
         new(new SqlConnectionStringBuilder
         {
-            DataSource = server, InitialCatalog = database, UserID = login, Password = password,
-            TrustServerCertificate = true, Pooling = false, ConnectTimeout = 8, ConnectRetryCount = 0,
+            DataSource = server,
+            InitialCatalog = database,
+            UserID = login,
+            Password = password,
+            TrustServerCertificate = true,
+            Pooling = false,
+            ConnectTimeout = 8,
+            ConnectRetryCount = 0,
             ApplicationName = "SqlAtlas"
         }.ConnectionString);
 
@@ -45,17 +51,17 @@ public sealed class Catalog(IConfiguration config, IWebHostEnvironment host, ILo
         await using var exists = new SqlCommand($"SELECT CONVERT(int,DB_ID('{lab}'))", db);
         if (await exists.ExecuteScalarAsync(ct) is int)
         {
-            await using var owner = new SqlCommand($"SELECT 1 FROM master.sys.databases WHERE name='{lab}' AND EXISTS (SELECT 1 FROM master.sys.extended_properties WHERE name='AtlasManaged_{lab}')",db);
+            await using var owner = new SqlCommand($"SELECT 1 FROM master.sys.databases WHERE name='{lab}' AND EXISTS (SELECT 1 FROM master.sys.extended_properties WHERE name='AtlasManaged_{lab}')", db);
             if (await owner.ExecuteScalarAsync(ct) is not int) throw new LabException(ErrorKeys.Unavailable);
             if (!reset)
             {
-                await using var ready = new SqlCommand($"SELECT 1 FROM [{lab}].sys.extended_properties WHERE name='AtlasReady'",db);
+                await using var ready = new SqlCommand($"SELECT 1 FROM [{lab}].sys.extended_properties WHERE name='AtlasReady'", db);
                 if (await ready.ExecuteScalarAsync(ct) is int) return;
             }
             await ExecuteAsync(db, $"ALTER DATABASE [{lab}] SET SINGLE_USER WITH ROLLBACK IMMEDIATE; DROP DATABASE [{lab}];", ct);
         }
         log.LogInformation("Preparing {Lab}", lab);
-        await ExecuteAsync(db, $"IF NOT EXISTS (SELECT 1 FROM sys.extended_properties WHERE name='AtlasManaged_{lab}') EXEC sys.sp_addextendedproperty N'AtlasManaged_{lab}',1",ct);
+        await ExecuteAsync(db, $"IF NOT EXISTS (SELECT 1 FROM sys.extended_properties WHERE name='AtlasManaged_{lab}') EXEC sys.sp_addextendedproperty N'AtlasManaged_{lab}',1", ct);
         await ExecuteAsync(db, $"CREATE DATABASE [{lab}]", ct);
         await ExecuteAsync(db, $"ALTER DATABASE [{lab}] SET RECOVERY SIMPLE;", ct);
         await db.ChangeDatabaseAsync(lab, ct);

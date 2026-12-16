@@ -1,4 +1,5 @@
 namespace SqlAtlas;
+
 public interface ILab
 {
     Task<Execution> RunAsync(string database, QueryRequest request, CancellationToken ct);

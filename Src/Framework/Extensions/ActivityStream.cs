@@ -25,16 +25,16 @@ public static class ActivityStream
             await db.OpenAsync(ct);
             var statement = new QueryRequest(Guid.NewGuid(), await catalog.ScriptAsync("Activity", ct));
             using var timer = new PeriodicTimer(TimeSpan.FromSeconds(1));
-            var receive = socket.ReceiveAsync(new ArraySegment<byte>(new byte[128]),ct);
+            var receive = socket.ReceiveAsync(new ArraySegment<byte>(new byte[128]), ct);
             do
             {
                 if (receive.IsCompleted) break;
                 var activity = await engine.RunAsync(db, statement, ct);
                 var data = JsonSerializer.SerializeToUtf8Bytes(activity.Grids.FirstOrDefault()?.Rows);
-                await socket.SendAsync(data.AsMemory(),WebSocketMessageType.Text,true,ct);
+                await socket.SendAsync(data.AsMemory(), WebSocketMessageType.Text, true, ct);
             }
             while (await timer.WaitForNextTickAsync(ct));
-            await socket.CloseOutputAsync(WebSocketCloseStatus.NormalClosure,null,ct);
+            await socket.CloseOutputAsync(WebSocketCloseStatus.NormalClosure, null, ct);
         }
         catch (OperationCanceledException) when (ct.IsCancellationRequested) { }
         catch (WebSocketException) { }

@@ -1,59 +1,410 @@
-.studio{grid-template-columns:235px minmax(0,1fr)}
-.labTitle .eyebrow{letter-spacing:1.55px;font-size:10px;margin-bottom:8px}.led{width:7px;height:7px;border-radius:50%;background:#21bf89;box-shadow:0 0 0 4px #21bf8924}
-.workbench .content{max-width:1750px!important}.labTitle h1{font-size:30px}
-#labAlert:not(:empty){padding:12px;background:var(--accentbg);margin-bottom:10px;border-radius:8px}
-#editor{height:clamp(245px,32vh,480px);resize:vertical;min-height:180px;max-height:80vh;overflow:hidden}
-.monaco-editor,.monaco-editor *{letter-spacing:normal}
-.monaco-editor textarea,.monaco-editor input{font:inherit;border:none;border-radius:0;padding:0}
-.monaco-editor button{display:inline-block;background:transparent;padding:0;border:0}
-#tabs,.sheet,.lessonBar{display:flex;align-items:center;overflow:auto;scrollbar-width:thin}
-#tabs{height:52px;background:#172e3b;padding:0 9px;gap:4px}
-#tabs button,.runbar button:not(.primary),.lessonBar button{background:transparent;color:#bdcfd5;padding:7px;border:0;white-space:nowrap}
-#tabs button:hover,.runbar button:hover,.lessonBar button:hover{color:white;background:#2c4a59}
-#tabs .sheet{flex:none;padding:0 4px;border-radius:7px}
-#tabs .chosen{background:#294755}#tabs .chosen button{color:#95f0d7}
-.lessonBar{background:#203847;color:#b1c6d1;gap:10px;padding:4px 12px;font-size:11px}
-.lessonBar button{color:#a0efd7}
-.runbar button[aria-pressed=true]:not(.primary){background:#2b514f;color:#96edd8}
-#filterSchema{width:calc(100% - 24px);margin:2px 12px 10px;padding:8px 11px;font-size:12px}
-#tree .objectGroup>summary{font-size:11px;text-transform:uppercase;letter-spacing:1px;color:var(--muted);background:none;padding:10px 6px}
-#tree .objectGroup details{padding-left:6px;margin-bottom:3px}
-#tree .objectGroup details summary{min-height:30px}
-#output .pagination{padding:5px 15px;color:var(--muted);font-size:11px}
-#output pre.messages{background:var(--panel);color:var(--ink);border-radius:0;margin:0;font:13px/1.7 Consolas;white-space:pre-wrap}
-.planTree{padding:20px;overflow:auto}.planTree ul{padding-left:30px;border-left:1px solid var(--accent);margin-left:18px}
-.planTree li{list-style:none;padding:5px 0}.planTree li>div{border:1px solid var(--line);border-left:3px solid var(--accent);background:var(--panel);border-radius:8px;padding:10px 14px;min-width:220px;width:fit-content}
-.planTree b{color:var(--accent)}.brief .flex,.runbar{flex-wrap:wrap}
-@media(max-width:760px){#filterSchema{display:none}.schema #tree{display:block;max-height:150px}.schema #tree .objectGroup{display:inline-block;vertical-align:top;min-width:48%}.runbar{gap:4px;padding:7px}.runbar button{font-size:11px}.resultsHead{gap:4px}.labTitle .eyebrow{font-size:9px}.labTitle h1{font-size:25px}#tabs{height:44px}.lessonBar span{display:none}}
+.studio {
+  grid-template-columns: 235px minmax(0, 1fr);
+}
+.labTitle .eyebrow {
+  letter-spacing: 1.55px;
+  font-size: 10px;
+  margin-bottom: 8px;
+}
+.led {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #21bf89;
+  box-shadow: 0 0 0 4px #21bf8924;
+}
+.workbench .content {
+  max-width: 1750px !important;
+}
+.labTitle h1 {
+  font-size: 30px;
+}
+#labAlert:not(:empty) {
+  padding: 12px;
+  background: var(--accentbg);
+  margin-bottom: 10px;
+  border-radius: 8px;
+}
+#editor {
+  height: clamp(245px, 32vh, 480px);
+  resize: vertical;
+  min-height: 180px;
+  max-height: 80vh;
+  overflow: hidden;
+}
+.monaco-editor,
+.monaco-editor * {
+  letter-spacing: normal;
+}
+.monaco-editor textarea,
+.monaco-editor input {
+  font: inherit;
+  border: none;
+  border-radius: 0;
+  padding: 0;
+}
+.monaco-editor button {
+  display: inline-block;
+  background: transparent;
+  padding: 0;
+  border: 0;
+}
+#tabs,
+.sheet,
+.lessonBar {
+  display: flex;
+  align-items: center;
+  overflow: auto;
+  scrollbar-width: thin;
+}
+#tabs {
+  height: 52px;
+  background: #172e3b;
+  padding: 0 9px;
+  gap: 4px;
+}
+#tabs button,
+.runbar button:not(.primary),
+.lessonBar button {
+  background: transparent;
+  color: #bdcfd5;
+  padding: 7px;
+  border: 0;
+  white-space: nowrap;
+}
+#tabs button:hover,
+.runbar button:hover,
+.lessonBar button:hover {
+  color: white;
+  background: #2c4a59;
+}
+#tabs .sheet {
+  flex: none;
+  padding: 0 4px;
+  border-radius: 7px;
+}
+#tabs .chosen {
+  background: #294755;
+}
+#tabs .chosen button {
+  color: #95f0d7;
+}
+.lessonBar {
+  background: #203847;
+  color: #b1c6d1;
+  gap: 10px;
+  padding: 4px 12px;
+  font-size: 11px;
+}
+.lessonBar button {
+  color: #a0efd7;
+}
+.runbar button[aria-pressed="true"]:not(.primary) {
+  background: #2b514f;
+  color: #96edd8;
+}
+#filterSchema {
+  width: calc(100% - 24px);
+  margin: 2px 12px 10px;
+  padding: 8px 11px;
+  font-size: 12px;
+}
+#tree .objectGroup > summary {
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  color: var(--muted);
+  background: none;
+  padding: 10px 6px;
+}
+#tree .objectGroup details {
+  padding-left: 6px;
+  margin-bottom: 3px;
+}
+#tree .objectGroup details summary {
+  min-height: 30px;
+}
+#output .pagination {
+  padding: 5px 15px;
+  color: var(--muted);
+  font-size: 11px;
+}
+#output pre.messages {
+  background: var(--panel);
+  color: var(--ink);
+  border-radius: 0;
+  margin: 0;
+  font: 13px/1.7 Consolas;
+  white-space: pre-wrap;
+}
+.planTree {
+  padding: 20px;
+  overflow: auto;
+}
+.planTree ul {
+  padding-left: 30px;
+  border-left: 1px solid var(--accent);
+  margin-left: 18px;
+}
+.planTree li {
+  list-style: none;
+  padding: 5px 0;
+}
+.planTree li > div {
+  border: 1px solid var(--line);
+  border-left: 3px solid var(--accent);
+  background: var(--panel);
+  border-radius: 8px;
+  padding: 10px 14px;
+  min-width: 220px;
+  width: fit-content;
+}
+.planTree b {
+  color: var(--accent);
+}
+.brief .flex,
+.runbar {
+  flex-wrap: wrap;
+}
+@media (max-width: 760px) {
+  #filterSchema {
+    display: none;
+  }
+  .schema #tree {
+    display: block;
+    max-height: 150px;
+  }
+  .schema #tree .objectGroup {
+    display: inline-block;
+    vertical-align: top;
+    min-width: 48%;
+  }
+  .runbar {
+    gap: 4px;
+    padding: 7px;
+  }
+  .runbar button {
+    font-size: 11px;
+  }
+  .resultsHead {
+    gap: 4px;
+  }
+  .labTitle .eyebrow {
+    font-size: 9px;
+  }
+  .labTitle h1 {
+    font-size: 25px;
+  }
+  #tabs {
+    height: 44px;
+  }
+  .lessonBar span {
+    display: none;
+  }
+}
 
-#tree .objectGroup[open]>summary{background:none;color:var(--muted)}
-#tree .objectGroup details:not([open]) summary{background:transparent}
-#tree .objectGroup details:not([open]) .chev{transform:rotate(-90deg)}
-#tree .objectGroup details:not([open]) summary:hover{background:var(--accentbg)}
-#run:hover{color:#092f27}
-#run{min-width:115px;letter-spacing:0}
-.startLabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:13px;margin:18px 0}
-.startLabs button{text-align:left;padding:17px 18px;font-size:14px;gap:14px;background:var(--paper);border-radius:13px;letter-spacing:-.3px}
-.startLabs button:hover{border-color:var(--accent);background:var(--accentbg)}
-.startLabs svg{color:var(--accent)}
-.startLabs small{display:block;color:var(--muted);font-size:11px;margin-top:3px;font-weight:450;letter-spacing:0}
-.sessionList{padding:10px 15px;display:flex;align-items:center;gap:13px;overflow:auto;white-space:nowrap;font-size:12px;background:var(--panel);border:1px solid var(--line);border-radius:10px;margin-bottom:12px}
-.sessionCard{border-left:2px solid var(--accent);padding:3px 12px}.sessionCard span{display:block;color:var(--muted);font-size:11px}
-.sessionCard.blocked{border-color:#e68630}.blocked span{color:var(--bad)}
-.lessonhead~.panel{position:relative}
-.lessonhead~.panel:has(.codehead){padding:24px;background:#10212c;color:#eaf8fc;border-color:#263e49}
-.lessonhead~.panel:has(.codehead) :is(.kicker,.recall summary,.plain){color:#8ce4cb}
-.lessonhead~.panel:has(.codehead) button{background:#234451;color:white;border:0}
-.lessonhead~.panel:has(.codehead) .result{color:var(--ink)}
-.lessonhead~.panel:has(.codehead) pre{padding:14px 0}
-.lessonhead~.panel:has(.codehead) .codehead{margin-top:15px}
-@media(max-width:1100px){.startLabs button{padding:13px;font-size:13px}.startLabs svg:last-child{display:none}.startLabs{gap:7px}}
-@media(max-width:760px){.startLabs{display:flex;overflow:auto;scrollbar-width:thin;padding-bottom:5px}.startLabs button{flex:none}.lessonhead~.panel:has(.codehead){padding:15px}.lessonhead~.panel .plain{font-size:12px}}
-.locale{display:flex;align-items:center;padding:3px;background:var(--panel);border:1px solid var(--line);border-radius:9px;gap:2px;flex-shrink:0}
-.locale button{min-width:37px;height:26px;font:600 11px Inter;padding:2px 9px;border-radius:6px;border:none;color:var(--muted);background:none}
-.locale button[lang=fa]{font:600 13px Vazir}
-.locale button[aria-pressed=true]{color:var(--accent);background:var(--paper);box-shadow:0 1px 5px #071e2f17}
-.english{font-size:15px;line-height:1.85;letter-spacing:0;max-width:80ch}
-.brief .english{font-size:13px;margin:6px 0}
-dialog .locale button{font-size:12px}
-@media(max-width:680px){header{gap:4px;padding-inline:9px}header .icon{width:32px}.locale button{padding:1px 6px;min-width:30px}.locale{gap:0}header .divider{display:none}.workbench header #crumb{display:none}.english{font-size:14px}dialog{padding:15px}dialog h2{font-size:16px}}
+#tree .objectGroup[open] > summary {
+  background: none;
+  color: var(--muted);
+}
+#tree .objectGroup details:not([open]) summary {
+  background: transparent;
+}
+#tree .objectGroup details:not([open]) .chev {
+  transform: rotate(-90deg);
+}
+#tree .objectGroup details:not([open]) summary:hover {
+  background: var(--accentbg);
+}
+#run:hover {
+  color: #092f27;
+}
+#run {
+  min-width: 115px;
+  letter-spacing: 0;
+}
+.startLabs {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 13px;
+  margin: 18px 0;
+}
+.startLabs button {
+  text-align: left;
+  padding: 17px 18px;
+  font-size: 14px;
+  gap: 14px;
+  background: var(--paper);
+  border-radius: 13px;
+  letter-spacing: -0.3px;
+}
+.startLabs button:hover {
+  border-color: var(--accent);
+  background: var(--accentbg);
+}
+.startLabs svg {
+  color: var(--accent);
+}
+.startLabs small {
+  display: block;
+  color: var(--muted);
+  font-size: 11px;
+  margin-top: 3px;
+  font-weight: 450;
+  letter-spacing: 0;
+}
+.sessionList {
+  padding: 10px 15px;
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  overflow: auto;
+  white-space: nowrap;
+  font-size: 12px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  margin-bottom: 12px;
+}
+.sessionCard {
+  border-left: 2px solid var(--accent);
+  padding: 3px 12px;
+}
+.sessionCard span {
+  display: block;
+  color: var(--muted);
+  font-size: 11px;
+}
+.sessionCard.blocked {
+  border-color: #e68630;
+}
+.blocked span {
+  color: var(--bad);
+}
+.lessonhead ~ .panel {
+  position: relative;
+}
+.lessonhead ~ .panel:has(.codehead) {
+  padding: 24px;
+  background: #10212c;
+  color: #eaf8fc;
+  border-color: #263e49;
+}
+.lessonhead ~ .panel:has(.codehead) :is(.kicker, .recall summary, .plain) {
+  color: #8ce4cb;
+}
+.lessonhead ~ .panel:has(.codehead) button {
+  background: #234451;
+  color: white;
+  border: 0;
+}
+.lessonhead ~ .panel:has(.codehead) .result {
+  color: var(--ink);
+}
+.lessonhead ~ .panel:has(.codehead) pre {
+  padding: 14px 0;
+}
+.lessonhead ~ .panel:has(.codehead) .codehead {
+  margin-top: 15px;
+}
+@media (max-width: 1100px) {
+  .startLabs button {
+    padding: 13px;
+    font-size: 13px;
+  }
+  .startLabs svg:last-child {
+    display: none;
+  }
+  .startLabs {
+    gap: 7px;
+  }
+}
+@media (max-width: 760px) {
+  .startLabs {
+    display: flex;
+    overflow: auto;
+    scrollbar-width: thin;
+    padding-bottom: 5px;
+  }
+  .startLabs button {
+    flex: none;
+  }
+  .lessonhead ~ .panel:has(.codehead) {
+    padding: 15px;
+  }
+  .lessonhead ~ .panel .plain {
+    font-size: 12px;
+  }
+}
+.locale {
+  display: flex;
+  align-items: center;
+  padding: 3px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  gap: 2px;
+  flex-shrink: 0;
+}
+.locale button {
+  min-width: 37px;
+  height: 26px;
+  font: 600 11px Inter;
+  padding: 2px 9px;
+  border-radius: 6px;
+  border: none;
+  color: var(--muted);
+  background: none;
+}
+.locale button[lang="fa"] {
+  font: 600 13px Vazir;
+}
+.locale button[aria-pressed="true"] {
+  color: var(--accent);
+  background: var(--paper);
+  box-shadow: 0 1px 5px #071e2f17;
+}
+.english {
+  font-size: 15px;
+  line-height: 1.85;
+  letter-spacing: 0;
+  max-width: 80ch;
+}
+.brief .english {
+  font-size: 13px;
+  margin: 6px 0;
+}
+dialog .locale button {
+  font-size: 12px;
+}
+@media (max-width: 680px) {
+  header {
+    gap: 4px;
+    padding-inline: 9px;
+  }
+  header .icon {
+    width: 32px;
+  }
+  .locale button {
+    padding: 1px 6px;
+    min-width: 30px;
+  }
+  .locale {
+    gap: 0;
+  }
+  header .divider {
+    display: none;
+  }
+  .workbench header #crumb {
+    display: none;
+  }
+  .english {
+    font-size: 14px;
+  }
+  dialog {
+    padding: 15px;
+  }
+  dialog h2 {
+    font-size: 16px;
+  }
+}

@@ -11,15 +11,15 @@ public sealed class LabController(ILab lab, IValidator<QueryRequest> validator, 
     [ProducesResponseType<QueryResponse>(200)]
     public async Task<IActionResult> Execute(string database, QueryRequest request, CancellationToken ct)
     {
-        if (!(await validator.ValidateAsync(request,ct)).IsValid) throw new LabException(ErrorKeys.Invalid);
-        return Ok((await lab.RunAsync(database,request,ct)).ToResponse());
+        if (!(await validator.ValidateAsync(request, ct)).IsValid) throw new LabException(ErrorKeys.Invalid);
+        return Ok((await lab.RunAsync(database, request, ct)).ToResponse());
     }
 
     [HttpGet("{database}/schema")]
     [EndpointSummary("Inspect schema"), EndpointDescription("List columns, relationships, indexes and programmable objects.")]
     [ProducesResponseType<GridResponse>(200)]
-    public async Task<IActionResult> Schema(string database,CancellationToken ct) =>
-        Ok((await lab.SchemaAsync(database,ct)).ToResponse());
+    public async Task<IActionResult> Schema(string database, CancellationToken ct) =>
+        Ok((await lab.SchemaAsync(database, ct)).ToResponse());
 
     [HttpDelete("sessions/{session:guid}")]
     [EndpointSummary("Close a tab"), EndpointDescription("Cancel its running command and roll back any open transaction.")]
@@ -35,7 +35,7 @@ public sealed class LabController(ILab lab, IValidator<QueryRequest> validator, 
     [ProducesResponseType(204)]
     public async Task<IActionResult> Reset(string database)
     {
-        await lab.ResetAsync(database,lifetime.ApplicationStopping);
+        await lab.ResetAsync(database, lifetime.ApplicationStopping);
         return NoContent();
     }
 }

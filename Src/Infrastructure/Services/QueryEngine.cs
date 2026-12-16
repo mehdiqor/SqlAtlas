@@ -38,7 +38,7 @@ public sealed class QueryEngine
                 {
                     if (reader.FieldCount == 0) continue;
                     if (reader.FieldCount > 256) throw new LabException(ErrorKeys.TooLarge);
-                    var names = Enumerable.Range(0,reader.FieldCount).Select(reader.GetName).ToArray();
+                    var names = Enumerable.Range(0, reader.FieldCount).Select(reader.GetName).ToArray();
                     var plan = names.Length == 1 && names[0].StartsWith("Microsoft SQL Server 2005 XML Showplan", StringComparison.OrdinalIgnoreCase);
                     var grid = plan ? null : result.AddGrid(names);
                     while (await reader.ReadAsync(ct))
@@ -58,7 +58,7 @@ public sealed class QueryEngine
                             row[i] = value switch
                             {
                                 DBNull => null,
-                                byte[] bytes => "0x" + Convert.ToHexString(bytes.AsSpan(0, Math.Min(bytes.Length,4096))),
+                                byte[] bytes => "0x" + Convert.ToHexString(bytes.AsSpan(0, Math.Min(bytes.Length, 4096))),
                                 DateTime dt => dt.ToString("yyyy-MM-dd HH:mm:ss.fffffff", CultureInfo.InvariantCulture),
                                 long or decimal or TimeSpan or Guid => Convert.ToString(value, CultureInfo.InvariantCulture),
                                 string s when s.Length > 8192 => s[..8192] + "…",
