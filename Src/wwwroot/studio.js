@@ -108,7 +108,10 @@ function selectTab(key){
  taskPanel();paintTree();render();persist()
  if(!trees[t.db])refreshTree()
 }
-function newDatabase(db){selectTab(makeTab(db,db==='NovaRetail'?tasks[0][3]:'SELECT TOP (20) * FROM dbo.Orders;').key)}
+function newDatabase(db){
+ const t=makeTab(db,db==='NovaRetail'?tasks[0][3]:'SELECT TOP (20) * FROM dbo.Orders;')
+ if(current!=='lab'){active=t;go('lab')}else selectTab(t.key)
+}
 async function closeTab(key){
  const t=tabs.find(x=>x.key===key)
  if((t.tran||t.busy)&&!confirm('Disconnect and roll back this tab?'))return
@@ -276,5 +279,15 @@ function toggleMonitor(){
 }
 function showSessionHome(){
  const links=[['db','Retail analytics','500K orders · 11 tables',"newDatabase('NovaRetail')"],['speed','Execution plans','Compare two query plans',"openLesson('3-12')"],['lock','Deadlock lab','Two concurrent sessions',"openLesson('4-6')"]]
- return '<div class="startLabs">'+links.map(([k,label,sub,action])=>`<button onclick="${action.startsWith('new')?"active=makeTab('NovaRetail',tasks[0][3],'Branch sales');go('lab')":action}">${icon(k,22)}<span class="spacer">${label}<small>${sub}</small></span>${icon('right',16)}</button>`).join('')+'</div>'
+ return '<div class="startLabs">'+links.map(([k,label,sub,action])=>`<button onclick="${action}">${icon(k,22)}<span class="spacer">${label}<small>${sub}</small></span>${icon('right',16)}</button>`).join('')+'</div>'
 }
+window.addEventListener('pagehide',()=>{
+ stopMonitor()
+ for(const t of tabs){
+  if(t.spid||t.busy){
+   fetch('/api/sessions/'+t.session,{method:'DELETE',headers:{'X-Atlas':'studio'},keepalive:true}).catch(()=>{})
+   t.session=crypto.randomUUID();t.spid=null;t.tran=0;t.busy=false
+  }
+ }
+})
+window.addEventListener('pageshow',e=>{if(e.persisted&&current==='lab')render()})

@@ -1730,49 +1730,21 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
             background: #11202a;
         }
 
-        #editor .cm-editor {
-            font: 14px/1.68 Consolas,
-            monospace;
-            height: clamp(246px, 32vh, 480px);
-            background: #11202a;
-            resize: vertical;
-            min-height: 140px;
-            max-height: 80vh;
-            overflow: auto;
-        }
 
-        #editor .cm-scroller {
-            font-family: inherit;
-            overflow: auto;
-        }
 
-        #editor .cm-content {
-            padding: 16px 0;
-        }
 
-        #editor .cm-gutters {
-            background: #11202a;
-            color: #748a95;
-            border-right: 1px solid #ffffff0f;
-        }
 
-        #editor .cm-lineNumbers .cm-gutterElement {
-            min-width: 46px;
-            padding-right: 13px;
-        }
 
-        #editor .cm-line {
-            padding: 0 16px;
-        }
 
-        #editor .cm-focused {
-            outline: none;
-        }
 
-        #editor .cm-activeLine,
-        #editor .cm-activeLineGutter {
-            background: #ffffff07;
-        }
+
+
+
+
+
+
+
+
 
         .runbar {
             background: #192934;
@@ -2014,18 +1986,11 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
                 padding: 7px 10px;
             }
 
-            #editor .cm-editor {
-                font-size: 13px;
-            }
 
-            #editor .cm-line {
-                padding: 0 8px;
-            }
 
-            #editor .cm-lineNumbers .cm-gutterElement {
-                min-width: 30px;
-                padding-right: 6px;
-            }
+
+
+
         }
 
         @media (max-width: 680px) {
