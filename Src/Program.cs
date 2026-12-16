@@ -3,8 +3,17 @@ using SqlAtlas.Application.Contracts;
 using SqlAtlas.Application.Interfaces;
 using SqlAtlas.Application.Services;
 using SqlAtlas.Application.Validators;
+using SqlAtlas.Framework.Extensions;
 using SqlAtlas.Framework.Utilities;
 using SqlAtlas.Infrastructure.Services;
+
+if (args.Contains("--probe"))
+{
+    using var client = new HttpClient { Timeout = TimeSpan.FromSeconds(4) };
+    using var response = await client.GetAsync("http://127.0.0.1:8080/health");
+    Environment.ExitCode = response.IsSuccessStatusCode ? 0 : 1;
+    return;
+}
 
 var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddControllers();
@@ -47,9 +56,13 @@ app.Use(async (ctx, next) =>
         {
             ErrorKeys.Invalid or ErrorKeys.UnknownLab or ErrorKeys.TooLarge => 400, ErrorKeys.Unavailable => 503, _ => 409
         };
-        await ctx.Response.WriteAsJsonAsync(new { error = key.Text() });
+        var isEnglish = ctx.Request.Headers.AcceptLanguage.ToString().StartsWith("en", StringComparison.OrdinalIgnoreCase);
+        await ctx.Response.WriteAsJsonAsync(new { error = isEnglish ? key.English() : key.Text() });
     }
 });
+
+app.UseWebSockets();
+app.MapGet("/activity", ActivityStream.StreamAsync);
 
 app.UseDefaultFiles();
 app.UseStaticFiles();
