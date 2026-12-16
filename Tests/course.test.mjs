@@ -56,3 +56,76 @@ test('SQL Server curriculum',async t=>{
  await reset('SqlLearning')
  for(const [name,,sql] of projects)await t.test('Project '+name,async()=>{await isolated('SqlLearning',sql)})
 })
+test('Lab HTTP contract',async t=>{
+ const db='SqlLearning'
+ await t.test('reject invalid and cross-origin requests',async()=>{
+  for(const [path,headers,code] of [
+   ['SqlLearning/schema',{},403],
+   ['SqlLearning/schema',{'X-Atlas':'studio',Origin:'https://example.net'},403],
+   ['master/schema',{'X-Atlas':'studio'},400]
+  ])assert.equal((await fetch(host+'/api/'+path,{headers})).status,code)
+  for(const language of ['fa','en']){
+   const response=await fetch(host+'/api/SqlLearning/execute',{method:'POST',headers:{'X-Atlas':'studio','Content-Type':'application/json','Accept-Language':language},body:JSON.stringify({session:randomUUID(),sql:' '})})
+   assert.equal(response.status,400)
+   assert.equal(/[\u0600-\u06ff]/.test((await response.json()).error),language==='fa')
+  }
+ })
+ await t.test('student is not sysadmin and cannot edit a second lab',async()=>{
+  const result=await isolated(db,"SELECT IS_SRVROLEMEMBER('sysadmin'),HAS_DBACCESS('NovaRetail')")
+  assert.deepEqual(result.results[0].rows,[[0,0]])
+ })
+ await t.test('GO ignores strings and nested comments, preserves line numbers and PRINT',async()=>{
+  const key=randomUUID()
+  try{
+   const r=await run(db,key,"SELECT 'first\nGO\nlast';\n/* /* nested */\nGO\n*/\nGO\nPRINT 'done'; SELECT 2;\nGO 2\nSELECT )")
+   assert.equal(r.results.length,3)
+   assert.equal(r.number,102)
+   assert.equal(r.line,10)
+   assert.equal(r.messages.filter(s=>s.includes('done')).length,2)
+  }finally{await close(key)}
+ })
+ await t.test('temp table survives GO, disconnect rolls back an unfinished transfer',async()=>{
+  const key=randomUUID()
+  try{
+   check(await run(db,key,"SELECT 1 AS N INTO #OnlyHere;\nGO\nBEGIN TRAN; UPDATE Accounts SET Balance=12 WHERE Id=1;"))
+   const r=await run(db,key,'SELECT * FROM #OnlyHere')
+   assert.equal(r.transactions,1)
+   assert.equal(r.results[0].rows[0][0],1)
+  }finally{await close(key)}
+  assert.equal(Number((await isolated(db,'SELECT Balance FROM Accounts WHERE Id=1')).results[0].rows[0][0]),1000)
+ })
+ await t.test('schema and retail integrity',async()=>{
+  const schema=await api('NovaRetail/schema','GET')
+  assert.ok(schema.rows.some(row=>row[1]==='Orders'&&row[5]==='Customers'))
+  const r=await isolated('NovaRetail',`SELECT COUNT(*) FROM Orders;
+    SELECT COUNT(*) FROM OrderItems;
+    SELECT COUNT(*) FROM Refunds;
+    SELECT COUNT(*) FROM Orders o LEFT JOIN (
+      SELECT OrderId, SUM(Amount) AS Paid FROM Payments WHERE Status='Captured' GROUP BY OrderId
+    ) p ON p.OrderId=o.Id WHERE o.Status='Paid' AND ISNULL(p.Paid,0)<>o.Amount;`)
+  assert.deepEqual(r.results.map(g=>g.rows[0][0]),[500000,2000000,45000,0])
+ })
+ await t.test('all challenge reference queries fit the result window',async()=>{
+  const tasks=vm.runInNewContext(readFileSync('Src/wwwroot/studio.js','utf8').split('let editor')[0]+';tasks')
+  for(const [, , ,sql] of tasks){
+   const r=await isolated('NovaRetail',sql)
+   assert.ok(r.results[0].rows.length>0 && !r.results[0].cut)
+  }
+ })
+ await t.test('disconnect cancels a running operation, same-tab concurrency is rejected',async()=>{
+  const key=randomUUID()
+  const pending=run(db,key,"WAITFOR DELAY '00:00:15'; SELECT 1;").then(()=>false,()=>true)
+  await delay(500)
+  await assert.rejects(run(db,key,'SELECT 42'))
+  const start=Date.now();await close(key)
+  assert.ok(await pending)
+  assert.ok(Date.now()-start<5000)
+ })
+ await t.test('openapi exposes all four lab routes',async()=>{
+  const response=await fetch(host+'/openapi/v1.json')
+  assert.equal(response.status,200)
+  const schema=await response.json()
+  assert.equal(Object.keys(schema.paths).filter(path=>path.startsWith('/api/')).length,4)
+ })
+ for(const lab of ['SqlLearning','ConcurrencyLab','ArchitectureLab'])await reset(lab)
+})
