@@ -1,5 +1,7 @@
 using FluentValidation;
-namespace SqlAtlas;
+using SqlAtlas.Application.Contracts;
+
+namespace SqlAtlas.Application.Validators;
 
 public sealed class QueryValidator : AbstractValidator<QueryRequest>
 {

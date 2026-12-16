@@ -1,5 +1,12 @@
+using System.Data;
 using Microsoft.Data.SqlClient;
-namespace SqlAtlas;
+using SqlAtlas.Application.Contracts;
+using SqlAtlas.Application.Interfaces;
+using SqlAtlas.Domain.Entities;
+using SqlAtlas.Framework.Utilities;
+using SqlAtlas.Infrastructure.Services;
+
+namespace SqlAtlas.Application.Services;
 
 // A tab owns a physical connection. Disconnect always rolls back uncommitted changes.
 public sealed class Lab(Catalog catalog, QueryEngine engine) : BackgroundService, ILab
@@ -13,9 +20,9 @@ public sealed class Lab(Catalog catalog, QueryEngine engine) : BackgroundService
         public TaskCompletionSource Finished { get; set; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
     }
 
-    private readonly Dictionary<Guid, Slot> slots = [];
-    private readonly HashSet<string> resetting = [];
-    private readonly Lock gate = new();
+    private readonly Dictionary<Guid, Slot> _slots = [];
+    private readonly HashSet<string> _resetting = [];
+    private readonly Lock _gate = new();
 
     public async Task<Execution> RunAsync(string database, QueryRequest request, CancellationToken ct)
     {
@@ -23,26 +30,27 @@ public sealed class Lab(Catalog catalog, QueryEngine engine) : BackgroundService
         using var limit = CancellationTokenSource.CreateLinkedTokenSource(ct);
         limit.CancelAfter(TimeSpan.FromSeconds(45));
         Slot slot;
-        lock (gate)
+        lock (_gate)
         {
-            if (resetting.Contains(database)) throw new LabException(ErrorKeys.Busy);
-            if (!slots.TryGetValue(request.Session, out var existing))
+            if (_resetting.Contains(database)) throw new LabException(ErrorKeys.Busy);
+            if (!_slots.TryGetValue(request.Session, out var existing))
             {
-                if (request.PreviousSpid.HasValue) throw new LabException(ErrorKeys.Expired);
-                if (slots.Count >= 32) throw new LabException(ErrorKeys.Capacity);
-                slots[request.Session] = existing = new Slot(catalog.Student(database), database);
+                if (_slots.Count >= 32) throw new LabException(ErrorKeys.Capacity);
+                _slots[request.Session] = existing = new Slot(catalog.Student(database), database);
             }
+
             slot = existing;
             if (slot.Running != null || slot.Name != database) throw new LabException(ErrorKeys.Busy);
             slot.Running = limit;
-            slot.Finished = new(TaskCreationOptions.RunContinuationsAsynchronously);
+            slot.Finished = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         }
+
         var failed = true;
         try
         {
-            if (slot.Connection.State == System.Data.ConnectionState.Closed)
+            if (slot.Connection.State == ConnectionState.Closed)
                 await slot.Connection.OpenAsync(limit.Token);
-            var result = await engine.RunAsync(slot.Connection, request, limit.Token);
+            var result = await QueryEngine.RunAsync(slot.Connection, request, limit.Token);
             failed = false;
             return result;
         }
@@ -53,14 +61,15 @@ public sealed class Lab(Catalog catalog, QueryEngine engine) : BackgroundService
         finally
         {
             bool removed;
-            lock (gate)
+            lock (_gate)
             {
-                removed = !slots.ContainsValue(slot);
-                if (failed && !removed) slots.Remove(request.Session);
+                removed = !_slots.ContainsValue(slot);
+                if (failed && !removed) _slots.Remove(request.Session);
                 slot.Running = null;
                 slot.Used = DateTime.UtcNow;
                 slot.Finished.TrySetResult();
             }
+
             if (failed && !removed) await slot.Connection.DisposeAsync();
         }
     }
@@ -69,12 +78,13 @@ public sealed class Lab(Catalog catalog, QueryEngine engine) : BackgroundService
     {
         Slot? slot;
         Task? wait;
-        lock (gate)
+        lock (_gate)
         {
-            if (!slots.Remove(session, out slot)) return;
+            if (!_slots.Remove(session, out slot)) return;
             wait = slot.Running == null ? null : slot.Finished.Task;
             slot.Running?.Cancel();
         }
+
         if (wait != null) await wait;
         await slot.Connection.DisposeAsync();
     }
@@ -84,7 +94,7 @@ public sealed class Lab(Catalog catalog, QueryEngine engine) : BackgroundService
         await using var db = catalog.Student(database);
         await db.OpenAsync(ct);
         var query = new QueryRequest(Guid.NewGuid(), "SET LOCK_TIMEOUT 1500; " + await catalog.ScriptAsync("Explorer", ct));
-        var result = await engine.RunAsync(db, query, ct);
+        var result = await QueryEngine.RunAsync(db, query, ct);
         return result.Grids.FirstOrDefault() ?? throw new LabException(ErrorKeys.Busy);
     }
 
@@ -92,17 +102,21 @@ public sealed class Lab(Catalog catalog, QueryEngine engine) : BackgroundService
     {
         Catalog.Resolve(database);
         Guid[] keys;
-        lock (gate)
+        lock (_gate)
         {
-            if (!resetting.Add(database)) throw new LabException(ErrorKeys.Busy);
-            keys = slots.Where(p => p.Value.Name == database).Select(p => p.Key).ToArray();
+            if (!_resetting.Add(database)) throw new LabException(ErrorKeys.Busy);
+            keys = _slots.Where(p => p.Value.Name == database).Select(p => p.Key).ToArray();
         }
+
         try
         {
             await Task.WhenAll(keys.Select(CloseAsync));
             await catalog.PrepareAsync(database, true, ct);
         }
-        finally { lock (gate) resetting.Remove(database); }
+        finally
+        {
+            lock (_gate) _resetting.Remove(database);
+        }
     }
 
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
@@ -111,7 +125,8 @@ public sealed class Lab(Catalog catalog, QueryEngine engine) : BackgroundService
         while (await timer.WaitForNextTickAsync(stoppingToken))
         {
             Guid[] expired;
-            lock (gate) expired = slots.Where(s => s.Value.Running == null && s.Value.Used < DateTime.UtcNow.AddMinutes(-20)).Select(s => s.Key).ToArray();
+            lock (_gate)
+                expired = _slots.Where(s => s.Value.Running == null && s.Value.Used < DateTime.UtcNow.AddMinutes(-20)).Select(s => s.Key).ToArray();
             foreach (var key in expired) await CloseAsync(key);
         }
     }

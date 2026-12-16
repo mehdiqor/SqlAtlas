@@ -1,6 +1,16 @@
-namespace SqlAtlas;
+namespace SqlAtlas.Framework.Utilities;
 
-public enum ErrorKeys { Invalid, Busy, Capacity, Expired, Timeout, TooLarge, Unavailable, UnknownLab }
+public enum ErrorKeys
+{
+    Invalid,
+    Busy,
+    Capacity,
+    Expired,
+    Timeout,
+    TooLarge,
+    Unavailable,
+    UnknownLab
+}
 
 public static class ErrorMessagesFa
 {
@@ -16,10 +26,12 @@ public static class ErrorMessagesFa
         _ => "اتصال به آزمایشگاه برقرار نشد. وضعیت سرویس را بررسی کنید."
     };
 }
+
 public sealed class LabException(ErrorKeys key) : Exception(key.Text())
 {
     public ErrorKeys Key { get; } = key;
 }
+
 public static class ErrorMessagesEn
 {
     public static string English(this ErrorKeys key) => key switch

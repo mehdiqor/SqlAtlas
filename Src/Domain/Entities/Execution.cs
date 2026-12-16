@@ -1,4 +1,6 @@
-namespace SqlAtlas;
+using SqlAtlas.Framework.Utilities;
+
+namespace SqlAtlas.Domain.Entities;
 
 public sealed class Execution
 {
@@ -14,6 +16,7 @@ public sealed class Execution
     public string? Error { get; set; }
     public int? Number { get; set; }
     public int? Line { get; set; }
+
     public Grid AddGrid(string[] columns)
     {
         if (Grids.Count >= 30) throw new LabException(ErrorKeys.TooLarge);

@@ -1,6 +1,8 @@
 using System.Text;
 using System.Text.RegularExpressions;
-namespace SqlAtlas;
+using SqlAtlas.Framework.Utilities;
+
+namespace SqlAtlas.Infrastructure.Services;
 
 // GO is a client separator. Quoted newlines and nested comments are legal in T-SQL.
 public static partial class Batches
@@ -25,7 +27,8 @@ public static partial class Batches
                 if (count < 1 || count > 100 - total) throw new LabException(ErrorKeys.TooLarge);
                 var sql = buffer.ToString();
                 if (!string.IsNullOrWhiteSpace(sql))
-                    for (int n = 0; n < count; n++) yield return (sql, offset);
+                    for (int n = 0; n < count; n++)
+                        yield return (sql, offset);
                 total += count;
                 buffer.Clear();
                 offset = number;
@@ -42,12 +45,24 @@ public static partial class Batches
                     if (c == quote && next == quote) i++;
                     else if (c == quote) quote = '\0';
                 }
-                else if (c == '/' && next == '*') { depth++; i++; }
-                else if (depth > 0) { if (c == '*' && next == '/') { depth--; i++; } }
+                else if (c == '/' && next == '*')
+                {
+                    depth++;
+                    i++;
+                }
+                else if (depth > 0)
+                {
+                    if (c == '*' && next == '/')
+                    {
+                        depth--;
+                        i++;
+                    }
+                }
                 else if (c == '-' && next == '-') break;
                 else if (c is '\'' or '"' or '[') quote = c == '[' ? ']' : c;
             }
         }
+
         if (!string.IsNullOrWhiteSpace(buffer.ToString())) yield return (buffer.ToString(), offset);
     }
 }
