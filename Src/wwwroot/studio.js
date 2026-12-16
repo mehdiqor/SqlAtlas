@@ -56,7 +56,7 @@ function persist(){
  }catch{}
 }
 async function request(path,method='GET',data){
- const response=await fetch('/api/'+path,{method,headers:{'X-Atlas':'studio','Content-Type':'application/json'},body:JSON.stringify(data)})
+ const response=await fetch('/api/'+path,{method,headers:{'X-Atlas':'studio','Accept-Language':language,'Content-Type':'application/json'},body:JSON.stringify(data)})
  if(response.status===204)return
  const body=await response.json()
  if(!response.ok)throw Error(body.error||body.title||response.statusText)
@@ -91,7 +91,7 @@ function labpage(){
  <button onclick="formatQuery()">Format</button><button id="plan" onclick="toggleOption('plan')">Actual plan</button><button id="stats" onclick="toggleOption('stats')">IO & time</button><span class="spacer"></span><span id="status"></span></div>
  <div id="output"></div></div></div>
  <div class="footer">Each tab has its own SQL session. Idle connections close after 20 minutes. Closing a tab or stopping a query rolls back open transactions. Changes already committed stay in the lab.</div>
- <dialog id="labDialog"><div class="flex"><h2 class="spacer" id="dialogTitle"></h2><button class="icon" onclick="$('labDialog').close()" aria-label="Close">${icon('close')}</button></div><div id="dialogBody"></div></dialog>`
+ <dialog id="labDialog"><div class="flex"><h2 class="spacer" id="dialogTitle"></h2><div class="locale" role="group" aria-label="Lesson language"><button lang="fa" onclick="setLanguage(this.lang)">فارسی</button><button lang="en" onclick="setLanguage(this.lang)">EN</button></div><button class="icon" onclick="$('labDialog').close()" aria-label="Close">${icon('close')}</button></div><div id="dialogBody"></div></dialog>`
 }
 function mountLab(){
  if(current!=='lab')return
@@ -172,7 +172,7 @@ function taskPanel(){
  ${steps?steps.map(([who],i)=>`<button onclick="loadStep(${i})">${i+1} · ${who}</button>`).join(''):'<span>Use Reset for a fresh dataset before repeating schema changes.</span>'}</div>`
  }else if(t.task!==undefined){
  const [name,desc,cols]=tasks[t.task]
- $('task').innerHTML=`<div class="brief"><b>${name}</b>${fa(desc)}<div class="flex"><code>${cols}</code><span class="spacer"></span><button onclick="editor.view.setValue(tasks[active.task][3])">Solution</button><button onclick="executeTab(true)">Check answer</button></div></div>`
+ $('task').innerHTML=`<div class="brief"><b>${name}</b>${localeText("retail."+t.task,desc)}<div class="flex"><code>${cols}</code><span class="spacer"></span><button onclick="editor.view.setValue(tasks[active.task][3])">Solution</button><button onclick="executeTab(true)">Check answer</button></div></div>`
  }else $('task').innerHTML=''
 }
 function loadStep(i){
@@ -185,12 +185,12 @@ function loadStep(i){
 function showDialog(page){
  $('dialogTitle').textContent=page
  $('dialogBody').innerHTML=page==='History'?recent.map(({db,sql},i)=>`<button class="historyLine" onclick="$('labDialog').close();selectTab(makeTab(recent[${i}].db,recent[${i}].sql).key)">${esc(db)} · ${esc(sql.slice(0,240))}</button>`).join('')||'<p>Run a query to begin.</p>':
- page==='Challenges'?tasks.map(([name,desc],i)=>`<button class="historyLine" onclick="$('labDialog').close();selectTab(makeTab('NovaRetail','-- '+tasks[${i}][2]+'\\n',tasks[${i}][0],{task:${i}}).key)">${numLocal(i+1)} · ${name}</button>${fa(desc)}`).join(''):
- fa('از صفحهٔ هر درس، مثال را در آزمایشگاه باز کن. هر تب یک اتصال مستقل دارد. با Ctrl + Enter متن انتخاب‌شده یا کل کد را اجرا کن. دستور GO را در خط جداگانه بنویس. برای بررسی هزینه، پیش از اجرا Actual plan و IO & time را فعال کن.')+
- fa('برای تمرین‌های هم‌زمانی روی شمارهٔ مرحله بزن و دستور آن را اجرا کن. در بن‌بست، وقتی مرحلهٔ سوم منتظر است به مرحلهٔ چهارم برو و اجرا کن. مرحلهٔ آخر را در هر دو تب اجرا کن. برای فعال کردن RCSI ابتدا بقیهٔ تب‌های ConcurrencyLab را ببند.')+
- fa('داده‌های اصلی در SqlLearning، تمرین‌های فروشگاه در NovaRetail و آزمایش توزیع نامتوازن در PerformanceLab هستند. در NovaRetail مبلغ سفارش پس از تخفیف است. در محاسبهٔ دریافتی فقط Captured را منظور کن و مرجوعی‌ها را کم کن. هر سفارش ممکن است چند قلم و چند پرداخت داشته باشد.')+
- fa('قبل از آزمایش مستقل، با Reset داده‌ها را بازسازی کن. این کار تغییرات همهٔ تب‌های همان دیتابیس را حذف می‌کند. عملیات را فقط روی داده‌های تمرینی انجام بده. این نمونه تک‌سروری است و قابلیت‌های Replication و Always On را در سطح تشخیص وضعیت نشان می‌دهد.')
- $('labDialog').showModal()
+ page==='Challenges'?tasks.map(([name,desc],i)=>`<button class="historyLine" onclick="$('labDialog').close();selectTab(makeTab('NovaRetail','-- '+tasks[${i}][2]+'\\n',tasks[${i}][0],{task:${i}}).key)">${numLocal(i+1)} · ${name}</button>${localeText("retail."+i,desc)}`).join(''):
+ localeText("lab.0",'از صفحهٔ هر درس، مثال را در آزمایشگاه باز کن. هر تب یک اتصال مستقل دارد. با Ctrl + Enter متن انتخاب‌شده یا کل کد را اجرا کن. دستور GO را در خط جداگانه بنویس. برای بررسی هزینه، پیش از اجرا Actual plan و IO & time را فعال کن.')+
+ localeText("lab.1",'برای تمرین‌های هم‌زمانی روی شمارهٔ مرحله بزن و دستور آن را اجرا کن. در بن‌بست، وقتی مرحلهٔ سوم منتظر است به مرحلهٔ چهارم برو و اجرا کن. مرحلهٔ آخر را در هر دو تب اجرا کن. برای فعال کردن RCSI ابتدا بقیهٔ تب‌های ConcurrencyLab را ببند.')+
+ localeText("lab.2",'داده‌های اصلی در SqlLearning، تمرین‌های فروشگاه در NovaRetail و آزمایش توزیع نامتوازن در PerformanceLab هستند. در NovaRetail مبلغ سفارش پس از تخفیف است. در محاسبهٔ دریافتی فقط Captured را منظور کن و مرجوعی‌ها را کم کن. هر سفارش ممکن است چند قلم و چند پرداخت داشته باشد.')+
+ localeText("lab.3",'قبل از آزمایش مستقل، با Reset داده‌ها را بازسازی کن. این کار تغییرات همهٔ تب‌های همان دیتابیس را حذف می‌کند. عملیات را فقط روی داده‌های تمرینی انجام بده. این نمونه تک‌سروری است و قابلیت‌های Replication و Always On را در سطح تشخیص وضعیت نشان می‌دهد.')
+ setLanguage(language);$('labDialog').showModal()
 }
 async function runOrCancel(){
  if(active.busy){const t=active;await disconnect(t);t.busy=false;t.output={error:'Execution stopped. Session disconnected.'};render();return}

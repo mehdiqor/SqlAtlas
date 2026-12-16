@@ -37,10 +37,6 @@ function esc(s) {
     );
 }
 
-function fa(s) {
-    return `<div class="fa" lang="fa" dir="rtl">${esc(s).replace(/[a-zA-Z@_$][a-zA-Z0-9._@$]*(?: [a-zA-Z][a-zA-Z0-9._]*)*/g, (m) => '<bdi dir="ltr">' + m + "</bdi>")}</div>`;
-}
-
 function code(s) {
     const re =
         /(--[^\n]*|'(?:''|[^'])*'|\b(?:SELECT|FROM|WHERE|JOIN|INNER|LEFT|RIGHT|ON|AS|WITH|UNION|ALL|CREATE|ALTER|TABLE|FUNCTION|PROCEDURE|INDEX|BEGIN|END|RETURN|RETURNS|DECLARE|SET|INSERT|INTO|VALUES|UPDATE|DELETE|EXEC|EXECUTE|GROUP|BY|ORDER|OVER|PARTITION|OPTION|AND|OR|NOT|NULL|INT|GO|TOP|WHEN|THEN|MERGE|USING|MATCHED|COMMIT|ROLLBACK|TRAN|TRANSACTION|PRIMARY|KEY|INCLUDE|DISTINCT|HAVING|CROSS|OUTER|APPLY|PIVOT|UNPIVOT)\b|\b\d+(?:\.\d+)?\b)/gi;
@@ -225,7 +221,7 @@ function nav() {
                 let list = c.lessons.filter(
                     (l) =>
                         (!priority || l.priority) &&
-                        [l.title, l.fa, l.tech, l.sql, c.name, ...practice[l.id]].join(" ").toLowerCase().includes(term),
+                        [l.title, l.fa, l.q, ...["concept","recall","task","solution"].map(k=>english[l.id+"."+k]), l.tech, l.sql, c.name, ...practice[l.id]].join(" ").toLowerCase().includes(term),
                 );
                 count += list.length;
                 return list.length
@@ -338,7 +334,7 @@ const refs = [
     ["SQL Server documentation", "https://learn.microsoft.com/en-us/sql/sql-server/"],
 ];
 function guidePage() {
-    return `<div class="eyebrow">SQL Atlas</div><h1>Study guide</h1><section class="panel">${fa("پیش‌نیاز دوره آشنایی با SELECT، اتصال جدول‌ها و گروه‌بندی است. از آزمایشگاه شروع کن. در هر درس، قبل از باز کردن پاسخ، خروجی را روی کاغذ بنویس. بعد یک شرط را تغییر بده و تفاوت را در یادداشت درس ثبت کن. درس‌های Core مسیر کوتاه‌تر برای توسعه‌دهندگان بک‌اند هستند و از طریق فیلتر کنار فهرست دروس در دسترس‌اند.")}<button onclick="go('lab')">Open SQL Lab →</button></section>
+    return `<div class="eyebrow">SQL Atlas</div><h1>Study guide</h1><section class="panel">${localeText("guide","پیش‌نیاز دوره آشنایی با SELECT، اتصال جدول‌ها و گروه‌بندی است. از آزمایشگاه شروع کن. در هر درس، قبل از باز کردن پاسخ، خروجی را روی کاغذ بنویس. بعد یک شرط را تغییر بده و تفاوت را در یادداشت درس ثبت کن. درس‌های Core مسیر کوتاه‌تر برای توسعه‌دهندگان بک‌اند هستند و از طریق فیلتر کنار فهرست دروس در دسترس‌اند.")}<button onclick="go('lab')">Open SQL Lab →</button></section>
 <section class="panel"><h2>Microsoft Learn</h2>${refs.map(([n, u]) => `<a href="${u}" target="_blank" rel="noopener">${n} ↗</a>`).join("")}</section>
 <p>Progress, bookmarks and notes are stored in this browser when local storage is available. Press / to search lessons.</p><div class="actions"><button onclick="resetProgress()">Reset progress & quiz answers</button></div>`;
 }
@@ -480,7 +476,7 @@ const sims = {
 function simbox(l) {
     let s = sims[l.id];
     if (!s) return "";
-    return `<div class="panel section"><div class="eyebrow">Interactive mental model</div><h2>${s.title}</h2>${fa(s.desc)}<div id="sim"></div></div>`;
+    return `<div class="panel section"><div class="eyebrow">Interactive mental model</div><h2>${s.title}</h2>${localeText('sim.'+l.id,s.desc)}<div id="sim"></div></div>`;
 }
 
 function treeVisual() {
@@ -509,17 +505,17 @@ function stepSim(d) {
 
 function project(i) {
     let [title, task, sql, answer] = projects[i];
-    return `<section class="panel"><div class="eyebrow">Chapter project · ${num(i + 1)}</div><h2>${title}</h2>${fa(task)}<details class="recall"><summary>Solution & acceptance checks</summary><button onclick="openProject(${i})">Open project in SQL Lab →</button>${codebox(sql)}${fa(answer)}</details></section>`;
+    return `<section class="panel"><div class="eyebrow">Chapter project · ${num(i + 1)}</div><h2>${title}</h2>${localeText('project.'+i,task)}<details class="recall"><summary>Solution & acceptance checks</summary><button onclick="openProject(${i})">Open project in SQL Lab →</button>${codebox(sql)}${localeText('answer.'+i,answer)}</details></section>`;
 }
 
 function lesson(l) {
     let i = all.indexOf(l),
         ci = Number(l.id.split("-")[0]) - 1,
         c = chapters[ci];
-    return `<div class="lessonhead"><div class="eyebrow">Chapter ${ci + 1} / ${esc(c.name)} · Lesson ${l.id.split("-")[1]} of ${c.lessons.length}</div><div class="flex"><h1 class="spacer">${esc(l.title)}</h1>${pin(l)}</div><span class="tag">${i + 1} / ${all.length}</span> ${l.priority ? '<span class="tag key">Core</span>' : ""} <span class="tag" id="lessonstate">${done.has(l.id) ? "✓ Completed" : "Not completed"}</span></div><section class="panel explain"><div class="kicker">Concept</div>${fa(l.fa)}</section><section class="panel section"><div class="kicker">Technical notes</div><p style="margin:0">${esc(l.tech)}</p></section>${simbox(l)}<section class="panel section"><div class="flex"><div class="spacer kicker">Worked example</div><button class="plain" onclick="openLesson('${l.id}')">Open in SQL Lab →</button></div>
-${sessions[l.id] ? fa("در آزمایشگاه، مرحله‌ها را به ترتیب در تب‌های A و B اجرا کن. در هر دو، دیتابیس تمرینی با داده‌های اولیه و حالت تأیید خودکار را انتخاب کن. بلوک‌ها را به ترتیب شماره فقط در پنجرهٔ مشخص‌شده اجرا کن. اگر خطا رخ داد، تراکنش باز را در هر دو پنجره برگردان.") + sessions[l.id].map(([who, sql], i) => "<h3>Step " + (i + 1) + " · Session " + who + "</h3>" + codebox(sql)).join("") : codebox(l.sql)}<details class="recall" style="margin-top:15px"><summary>Reveal expected behavior</summary><div class="result">${esc(l.out)}</div></details></section><section class="panel section"><div class="kicker">Active recall</div>${fa(l.q)}<details class="recall" style="margin-top:12px"><summary>Reveal answer</summary><div class="answer">${esc(l.a)}</div></details></section><section class="panel"><div class="kicker">Practice challenge</div>${fa(practice[l.id][0])}<details class="recall"><summary>Walk through the solution</summary><div class="answer">${fa(practice[l.id][1])}</div></details></section>
+    return `<div class="lessonhead"><div class="eyebrow">Chapter ${ci + 1} / ${esc(c.name)} · Lesson ${l.id.split("-")[1]} of ${c.lessons.length}</div><div class="flex"><h1 class="spacer">${esc(l.title)}</h1>${pin(l)}</div><span class="tag">${i + 1} / ${all.length}</span> ${l.priority ? '<span class="tag key">Core</span>' : ""} <span class="tag" id="lessonstate">${done.has(l.id) ? "✓ Completed" : "Not completed"}</span></div><section class="panel explain"><div class="kicker">Concept</div>${localeText(l.id+'.concept',l.fa)}</section><section class="panel section"><div class="kicker">Technical notes</div><p style="margin:0">${esc(l.tech)}</p></section>${simbox(l)}<section class="panel section"><div class="flex"><div class="spacer kicker">Worked example</div><button class="plain" onclick="openLesson('${l.id}')">Open in SQL Lab →</button></div>
+${sessions[l.id] ? localeText("dual","در آزمایشگاه، مرحله‌ها را به ترتیب در تب‌های A و B اجرا کن. در هر دو، دیتابیس تمرینی با داده‌های اولیه و حالت تأیید خودکار را انتخاب کن. بلوک‌ها را به ترتیب شماره فقط در پنجرهٔ مشخص‌شده اجرا کن. اگر خطا رخ داد، تراکنش باز را در هر دو پنجره برگردان.") + sessions[l.id].map(([who, sql], i) => "<h3>Step " + (i + 1) + " · Session " + who + "</h3>" + codebox(sql)).join("") : codebox(l.sql)}<details class="recall" style="margin-top:15px"><summary>Reveal expected behavior</summary><div class="result">${esc(l.out)}</div></details></section><section class="panel section"><div class="kicker">Active recall</div>${localeText(l.id+'.recall',l.q)}<details class="recall" style="margin-top:12px"><summary>Reveal answer</summary><div class="answer">${esc(l.a)}</div></details></section><section class="panel"><div class="kicker">Practice challenge</div>${localeText(l.id+'.task',practice[l.id][0])}<details class="recall"><summary>Walk through the solution</summary><div class="answer">${localeText(l.id+'.solution',practice[l.id][1])}</div></details></section>
 
-<section class="panel"><label for="notes" class="kicker">Personal notes</label><textarea rows="3" dir="auto" id="notes" placeholder="یادداشت این درس…" oninput="notes[current]=this.value;store()">${esc(notes[l.id] || "")}</textarea></section><div class="lessonnav"><button ${i === 0 ? "disabled" : ""} onclick="go('${all[i - 1]?.id || "home"}')">← Previous</button><button id="mark" onclick="markLesson()">${done.has(l.id) ? "✓ Completed · undo" : "Mark as completed"}</button><button class="primary" onclick="completeNext()">${l === c.lessons.at(-1) ? "Project & quiz" : "Complete & next"} →</button></div><div class="footer">Examples are independent; check SQL Lab for setup and requirements.</div>`;
+<section class="panel"><label for="notes" class="kicker">Personal notes</label><textarea rows="3" dir="auto" id="notes" placeholder="${language==="en"?english.notes:"یادداشت این درس…"}" oninput="notes[current]=this.value;store()">${esc(notes[l.id] || "")}</textarea></section><div class="lessonnav"><button ${i === 0 ? "disabled" : ""} onclick="go('${all[i - 1]?.id || "home"}')">← Previous</button><button id="mark" onclick="markLesson()">${done.has(l.id) ? "✓ Completed · undo" : "Mark as completed"}</button><button class="primary" onclick="completeNext()">${l === c.lessons.at(-1) ? "Project & quiz" : "Complete & next"} →</button></div><div class="footer">Examples are independent; check SQL Lab for setup and requirements.</div>`;
 }
 
 function markLesson() {
@@ -543,7 +539,7 @@ function quiz(ci) {
     let q = quizzes[ci];
     let selected = answers[ci] || {};
     let n = q.filter((v, i) => selected[i] === v[2]).length;
-    return `<div class="eyebrow">Chapter ${ci + 1} / knowledge check</div><h1>Chapter Quiz</h1>${project(ci)}<div class="panel explain">${fa("پیش از انتخاب پاسخ، دلیل آن را برای خودت توضیح بده. می‌توانی گزینه‌ها را تغییر دهی و بازخورد هر سؤال را بلافاصله ببینی.")}</div><div class="panel section"><h2>${chapters[ci].name}</h2><p class="muted" aria-live="polite">${n} / ${q.length} correct · ${Object.keys(selected).length} answered</p>${q.map((v, i) => `<div class="question"><h3>${i + 1}. ${esc(v[0])}</h3><div class="choices">${v[1].map((o, j) => `<button class="choice ${selected[i] === j ? "selected" : ""}" aria-pressed="${selected[i] === j}" onclick="choose(${ci},${i},${j})">${String.fromCharCode(65 + j)}. ${esc(o)}</button>`).join("")}</div>${selected[i] !== undefined ? `<div class="feedback ${selected[i] === v[2] ? "ok" : "bad"}">${selected[i] === v[2] ? "Correct. " : "Try again. "}${esc(v[3])}</div>` : ""}</div>`).join("")}<div class="lessonnav"><button onclick="clearQuiz(${ci})">Reset quiz</button><button class="primary" onclick="go('${chapters[ci + 1]?.lessons[0].id || "home"}')">${ci === 4 ? "Course overview" : "Next chapter"} →</button></div></div>`;
+    return `<div class="eyebrow">Chapter ${ci + 1} / knowledge check</div><h1>Chapter Quiz</h1>${project(ci)}<div class="panel explain">${localeText("quiz","پیش از انتخاب پاسخ، دلیل آن را برای خودت توضیح بده. می‌توانی گزینه‌ها را تغییر دهی و بازخورد هر سؤال را بلافاصله ببینی.")}</div><div class="panel section"><h2>${chapters[ci].name}</h2><p class="muted" aria-live="polite">${n} / ${q.length} correct · ${Object.keys(selected).length} answered</p>${q.map((v, i) => `<div class="question"><h3>${i + 1}. ${esc(v[0])}</h3><div class="choices">${v[1].map((o, j) => `<button class="choice ${selected[i] === j ? "selected" : ""}" aria-pressed="${selected[i] === j}" onclick="choose(${ci},${i},${j})">${String.fromCharCode(65 + j)}. ${esc(o)}</button>`).join("")}</div>${selected[i] !== undefined ? `<div class="feedback ${selected[i] === v[2] ? "ok" : "bad"}">${selected[i] === v[2] ? "Correct. " : "Try again. "}${esc(v[3])}</div>` : ""}</div>`).join("")}<div class="lessonnav"><button onclick="clearQuiz(${ci})">Reset quiz</button><button class="primary" onclick="go('${chapters[ci + 1]?.lessons[0].id || "home"}')">${ci === 4 ? "Course overview" : "Next chapter"} →</button></div></div>`;
 }
 
 function choose(c, i, j) {

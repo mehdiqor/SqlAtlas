@@ -49,3 +49,11 @@
 .lessonhead~.panel:has(.codehead) .codehead{margin-top:15px}
 @media(max-width:1100px){.startLabs button{padding:13px;font-size:13px}.startLabs svg:last-child{display:none}.startLabs{gap:7px}}
 @media(max-width:760px){.startLabs{display:flex;overflow:auto;scrollbar-width:thin;padding-bottom:5px}.startLabs button{flex:none}.lessonhead~.panel:has(.codehead){padding:15px}.lessonhead~.panel .plain{font-size:12px}}
+.locale{display:flex;align-items:center;padding:3px;background:var(--panel);border:1px solid var(--line);border-radius:9px;gap:2px;flex-shrink:0}
+.locale button{min-width:37px;height:26px;font:600 11px Inter;padding:2px 9px;border-radius:6px;border:none;color:var(--muted);background:none}
+.locale button[lang=fa]{font:600 13px Vazir}
+.locale button[aria-pressed=true]{color:var(--accent);background:var(--paper);box-shadow:0 1px 5px #071e2f17}
+.english{font-size:15px;line-height:1.85;letter-spacing:0;max-width:80ch}
+.brief .english{font-size:13px;margin:6px 0}
+dialog .locale button{font-size:12px}
+@media(max-width:680px){header{gap:4px;padding-inline:9px}header .icon{width:32px}.locale button{padding:1px 6px;min-width:30px}.locale{gap:0}header .divider{display:none}.workbench header #crumb{display:none}.english{font-size:14px}dialog{padding:15px}dialog h2{font-size:16px}}

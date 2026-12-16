@@ -40,7 +40,7 @@ app.Use(async (ctx,next) =>
         var key = ex is LabException le ? le.Key : ErrorKeys.Unavailable;
         if (key==ErrorKeys.Unavailable) app.Logger.LogError(ex,"Lab operation failed");
         ctx.Response.StatusCode=key switch { ErrorKeys.Invalid or ErrorKeys.UnknownLab or ErrorKeys.TooLarge=>400, ErrorKeys.Unavailable=>503, _=>409 };
-        await ctx.Response.WriteAsJsonAsync(new {error=key.Text()});
+        await ctx.Response.WriteAsJsonAsync(new {error=ctx.Request.Headers.AcceptLanguage.ToString().StartsWith("en",StringComparison.OrdinalIgnoreCase) ? key.English() : key.Text()});
     }
 });
 app.UseWebSockets();
