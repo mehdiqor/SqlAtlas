@@ -42,7 +42,7 @@ public sealed class Catalog(IConfiguration config, IWebHostEnvironment host, ILo
                 CREATE LOGIN [{login}] WITH PASSWORD='{StudentPassword(lab)}', CHECK_POLICY=OFF;
             GRANT VIEW SERVER STATE TO [{login}];
             """, ct);
-        await using var exists = new SqlCommand($"SELECT DB_ID('{lab}')", db);
+        await using var exists = new SqlCommand($"SELECT CONVERT(int,DB_ID('{lab}'))", db);
         if (await exists.ExecuteScalarAsync(ct) is int)
         {
             await using var owner = new SqlCommand($"SELECT 1 FROM master.sys.databases WHERE name='{lab}' AND EXISTS (SELECT 1 FROM master.sys.extended_properties WHERE name='AtlasManaged_{lab}')",db);
