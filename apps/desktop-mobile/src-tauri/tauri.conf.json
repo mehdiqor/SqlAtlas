@@ -1,6 +1,6 @@
 {
   "productName": "SQL Atlas",
-  "version": "1.0.2",
+  "version": "1.0.0",
   "identifier": "com.mehdiqor.sqlatlas",
   "build": {
     "frontendDist": "../dist"
