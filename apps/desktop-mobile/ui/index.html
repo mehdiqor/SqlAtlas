@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>SQL Atlas · SQL Server Beyond the Basics</title>
+    <link rel="stylesheet" href="/course.css" />
+    <link rel="stylesheet" href="/vendor/studio.css" />
+    <link rel="stylesheet" href="/studio.css" />
+  </head>
+  <body inert>
+    <div class="layout" id="layout">
+      <button id="shade" aria-label="Close menu" data-click="toggleMenu"></button>
+      <aside id="side">
+        <div class="flex">
+          <button class="brand" data-click="go" data-value="home">
+            <svg width="35" height="36" viewBox="0 0 36 36" aria-hidden="true">
+              <path fill="#0c766b" d="M1 22l17 8 17-8v6l-17 8L1 28z" />
+              <path fill="#48af96" d="M1 13l17 8 17-8v6l-17 8L1 19z" />
+              <path fill="#0c766b" d="M1 10l17-9 17 9-17 8z" />
+            </svg>
+            <div>SQL <span>Atlas</span></div>
+          </button>
+          <button id="close" class="icon" data-click="toggleMenu" aria-label="Close"></button>
+        </div>
+        <label class="search flex"
+          ><span id="glassIcon" class="flex"></span
+          ><input type="search" id="search" placeholder="Search lessons..." aria-label="Search lessons" /><kbd
+            >/</kbd
+          ></label
+        >
+        <nav id="nav"></nav>
+        <div class="bottom">
+          <div class="flex">
+            <b>Course progress</b><span class="spacer"></span><b id="percent" style="color:var(--accent)"></b>
+          </div>
+          <div class="bar"><span id="progressBar"></span></div>
+          <div id="progressLabel" class="mini" style="margin-top:8px"></div>
+        </div>
+      </aside>
+      <main style="min-width:0">
+        <header>
+          <button id="menu" class="icon" aria-label="Toggle navigation" data-click="toggleMenu"></button>
+          <span class="divider"></span>
+          <button class="plain desktop" data-click="go" data-value="home">SQL Server</button>
+          <span class="muted desktop">/</span><span id="crumb"></span><span class="spacer"></span>
+          <div class="locale" role="group" aria-label="Lesson language">
+            <button lang="fa" data-click="language">فارسی</button
+            ><button lang="en" data-click="language">EN</button>
+          </div>
+          <button class="icon" id="guide" title="Study guide & references" data-click="go" data-value="guide"></button>
+          <button id="atlasSettings" class="plain">Connections</button>
+          <button id="theme" class="icon"></button>
+        </header>
+        <div id="content" class="content"></div>
+      </main>
+    </div>
+    <script src="/boot.js" defer></script>
+  </body>
+</html>

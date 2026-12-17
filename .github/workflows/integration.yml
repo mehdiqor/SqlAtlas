@@ -1,0 +1,44 @@
+name: SQL Server integration
+on:
+  workflow_dispatch:
+  workflow_call:
+  pull_request:
+    paths:
+      - 'crates/**'
+      - 'resources/**'
+      - '.github/workflows/integration.yml'
+permissions:
+  contents: read
+jobs:
+  lab:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - name: Provision disposable training environment
+        run: |
+          set -euo pipefail
+          atlas_lab="$RUNNER_TEMP/sqlatlas-lab"
+          mkdir -p "$atlas_lab/sql"
+          cp -a resources/docker/. "$atlas_lab/"
+          cp resources/sql/*.sql "$atlas_lab/sql/"
+          cd "$atlas_lab"
+          umask 077
+          admin_password="Admin9_$(openssl rand -hex 24)"
+          student_password="Student9_$(openssl rand -hex 24)"
+          echo "::add-mask::$admin_password"
+          echo "::add-mask::$student_password"
+          printf 'ACCEPT_EULA=Y\nATLAS_PORT=41433\nATLAS_ADMIN_PASSWORD=%s\nATLAS_STUDENT_PASSWORD=%s\n' "$admin_password" "$student_password" > .env
+          docker compose up -d --build
+          timeout 900 docker compose wait initialize
+          status="$(docker inspect "$(docker compose ps -aq initialize)" --format '{{.State.ExitCode}}')"
+          test "$status" = "0"
+          printf 'ATLAS_TEST_CONNECTION=Server=localhost,41433;Database=SqlLearning;User Id=atlas_student;Password=%s;Encrypt=True;TrustServerCertificate=True\n' "$student_password" >> "$GITHUB_ENV"
+      - name: Test sessions and execution plans against SQL Server
+        run: cargo test --locked -p atlas-core --test sql_server -- --ignored
+      - if: failure()
+        run: docker compose --project-directory "$RUNNER_TEMP/sqlatlas-lab" logs --tail=80
+      - if: always()
+        run: docker compose --project-directory "$RUNNER_TEMP/sqlatlas-lab" down --volumes

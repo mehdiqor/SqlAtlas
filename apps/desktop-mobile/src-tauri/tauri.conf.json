@@ -1,0 +1,38 @@
+{
+  "productName": "SQL Atlas",
+  "version": "1.0.1",
+  "identifier": "com.mehdiqor.sqlatlas",
+  "build": {
+    "frontendDist": "../dist"
+  },
+  "app": {
+    "withGlobalTauri": true,
+    "windows": [
+      {
+        "title": "SQL Atlas",
+        "width": 1320,
+        "height": 900,
+        "create": false,
+        "onNewWindow": {
+          "action": "deny"
+        }
+      }
+    ],
+    "security": {
+      "capabilities": [
+        "main"
+      ],
+      "csp": "default-src 'self'; connect-src ipc: http://ipc.localhost; script-src 'self'; script-src-attr 'none'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'"
+    }
+  },
+  "bundle": {
+    "active": true,
+    "targets": "all",
+    "category": "DeveloperTool",
+    "icon": [
+      "icons/icon.png",
+      "icons/icon.ico",
+      "icons/icon.icns"
+    ]
+  }
+}

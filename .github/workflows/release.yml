@@ -1,0 +1,125 @@
+name: Release SQL Atlas
+on:
+  push:
+    tags: ['v[0-9]+.[0-9]+.[0-9]+']
+permissions:
+  contents: read
+concurrency:
+  group: release-${{ github.ref }}
+jobs:
+  quality:
+    uses: ./.github/workflows/ci.yml
+  integration:
+    uses: ./.github/workflows/integration.yml
+  draft:
+    needs: [quality, integration]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    outputs:
+      id: ${{ steps.release.outputs.id }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate version and prepare release
+        id: release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          version="$(jq -er .version apps/desktop-mobile/src-tauri/tauri.conf.json)"
+          cargo_version="$(sed -n 's/^version = "\(.*\)"$/\1/p' Cargo.toml)"
+          [[ "$GITHUB_REF_NAME" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          test "$GITHUB_REF_NAME" = "v$version"
+          test "$version" = "$cargo_version"
+          if ! gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
+            gh release create "$GITHUB_REF_NAME" --verify-tag --draft --title "SQL Atlas $version" --generate-notes
+          fi
+          id="$(gh api "repos/$GITHUB_REPOSITORY/releases" --paginate --jq ".[] | select(.tag_name == \"$GITHUB_REF_NAME\") | .id")"
+          test -n "$id"
+          echo "id=$id" >> "$GITHUB_OUTPUT"
+  desktop:
+    needs: draft
+    permissions:
+      contents: write
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: macos-15, target: aarch64-apple-darwin, bundles: 'app,dmg' }
+          - { os: macos-15, target: x86_64-apple-darwin, bundles: 'app,dmg' }
+          - { os: windows-2025, target: x86_64-pc-windows-msvc, bundles: 'nsis,msi' }
+          - { os: windows-2025, target: aarch64-pc-windows-msvc, bundles: nsis }
+          - { os: ubuntu-24.04, target: x86_64-unknown-linux-gnu, bundles: 'appimage,deb,rpm' }
+          - { os: ubuntu-24.04-arm, target: aarch64-unknown-linux-gnu, bundles: 'appimage,deb,rpm' }
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.target }}
+      - uses: Swatinem/rust-cache@v2
+      - if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev patchelf libdbus-1-dev rpm
+      - run: npm ci
+      - run: npm run build
+      - name: Configure updater when signing is provisioned
+        shell: bash
+        env:
+          UPDATER_KEY: ${{ vars.TAURI_UPDATER_PUBLIC_KEY }}
+          SIGNING_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+        run: |
+          node --input-type=module <<'JS'
+          import fs from "node:fs";
+          const file = "apps/desktop-mobile/src-tauri/tauri.conf.json";
+          const config = JSON.parse(fs.readFileSync(file, "utf8"));
+          const { UPDATER_KEY, SIGNING_KEY, GITHUB_ENV, GITHUB_REPOSITORY } = process.env;
+          if (Boolean(UPDATER_KEY) !== Boolean(SIGNING_KEY)) throw new Error("Provide both updater signing keys");
+          if (UPDATER_KEY) {
+            config.bundle.createUpdaterArtifacts = true;
+            config.plugins = { updater: { pubkey: UPDATER_KEY, endpoints: [`https://github.com/${GITHUB_REPOSITORY}/releases/latest/download/latest.json`] } };
+            fs.writeFileSync(file, JSON.stringify(config));
+            fs.appendFileSync(GITHUB_ENV, "SQL_ATLAS_SIGNED_UPDATES=1\n");
+          }
+          JS
+      - uses: tauri-apps/tauri-action@v1
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+          APPLE_CERTIFICATE: ${{ secrets.APPLE_CERTIFICATE }}
+          APPLE_CERTIFICATE_PASSWORD: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
+          APPLE_SIGNING_IDENTITY: ${{ secrets.APPLE_SIGNING_IDENTITY }}
+          APPLE_ID: ${{ secrets.APPLE_ID }}
+          APPLE_PASSWORD: ${{ secrets.APPLE_PASSWORD }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+        with:
+          projectPath: apps/desktop-mobile
+          tauriScript: npm run tauri --
+          releaseId: ${{ needs.draft.outputs.id }}
+          args: --target ${{ matrix.target }} --bundles ${{ matrix.bundles }}
+  publish:
+    needs: desktop
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - name: Upload checksums and publish verified bundles
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          mkdir release-assets
+          cd release-assets
+          gh release download "$GITHUB_REF_NAME"
+          rm -f SHA256SUMS.txt
+          shopt -s nullglob
+          files=(*)
+          test "${#files[@]}" -ge 6
+          sha256sum -- "${files[@]}" > SHA256SUMS.txt
+          gh release upload "$GITHUB_REF_NAME" SHA256SUMS.txt --clobber
+          gh release edit "$GITHUB_REF_NAME" --draft=false

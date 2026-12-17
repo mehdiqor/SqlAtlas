@@ -36,7 +36,29 @@ monaco.editor.defineTheme("atlas", {
     "editorLineNumber.foreground": "#77909E",
   },
 });
-window.createStudio = (el, text, onChange, run) => {
+window.createStudio = (el, text, onChange, run, sqlite) => {
+  const language = sqlite ? "sqlite" : "transactsql";
+  if (typeof atlasMobile !== "undefined" && atlasMobile) {
+    const input = document.createElement("textarea");
+    input.className = "mobileSql";
+    input.dir = "ltr";
+    input.setAttribute("aria-label", "SQL");
+    input.spellcheck = false;
+    input.value = text;
+    el.append(input);
+    input.addEventListener("input", () => onChange(input.value));
+    const setValue = (value) => {
+      input.value = value;
+      onChange(value);
+    };
+    return {
+      view: { setValue },
+      schema() {},
+      sql: () => input.value.slice(input.selectionStart, input.selectionEnd) || input.value,
+      format: () => setValue(format(input.value, { language, keywordCase: "upper" })),
+      destroy: () => input.remove(),
+    };
+  }
   const view = monaco.editor.create(el, {
     value: text,
     language: "sql",
@@ -68,7 +90,7 @@ window.createStudio = (el, text, onChange, run) => {
       view.executeEdits("format", [
         {
           range: view.getModel().getFullModelRange(),
-          text: format(view.getValue(), { language: "transactsql", keywordCase: "upper" }),
+          text: format(view.getValue(), { language, keywordCase: "upper" }),
         },
       ]);
     },

@@ -1,0 +1,68 @@
+name: Mobile build
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  android:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: android-actions/setup-android@v3
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-linux-android
+      - run: |
+          sdkmanager 'ndk;27.2.12479018'
+          echo "NDK_HOME=$ANDROID_HOME/ndk/27.2.12479018" >> "$GITHUB_ENV"
+      - run: npm ci
+      - run: npm run build
+      - run: npm run tauri -- android init --ci
+      - run: npm run tauri -- android build --ci --target aarch64 --apk --aab
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sql-atlas-android-arm64
+          path: |
+            apps/desktop-mobile/src-tauri/gen/android/app/build/outputs/**/*.apk
+            apps/desktop-mobile/src-tauri/gen/android/app/build/outputs/**/*.aab
+          if-no-files-found: error
+  ios:
+    runs-on: macos-15
+    env:
+      APPLE_DEVELOPMENT_TEAM: ${{ vars.APPLE_DEVELOPMENT_TEAM }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-apple-ios,aarch64-apple-ios-sim
+      - run: npm ci
+      - run: npm run build
+      - run: npm run tauri -- ios init --ci
+      - name: Build signed IPA when provisioning is available
+        if: env.APPLE_DEVELOPMENT_TEAM != ''
+        env:
+          IOS_CERTIFICATE: ${{ secrets.IOS_CERTIFICATE }}
+          IOS_CERTIFICATE_PASSWORD: ${{ secrets.IOS_CERTIFICATE_PASSWORD }}
+          IOS_MOBILE_PROVISION: ${{ secrets.IOS_MOBILE_PROVISION }}
+        run: npm run tauri -- ios build --ci --target aarch64 --export-method app-store-connect
+      - name: Compile the offline iOS application for the simulator
+        if: env.APPLE_DEVELOPMENT_TEAM == ''
+        run: cargo check --locked -p sql-atlas --lib --target aarch64-apple-ios-sim
+      - uses: actions/upload-artifact@v4
+        if: env.APPLE_DEVELOPMENT_TEAM != ''
+        with:
+          name: sql-atlas-ios-arm64
+          path: apps/desktop-mobile/src-tauri/gen/apple/**/*.ipa
+          if-no-files-found: error
