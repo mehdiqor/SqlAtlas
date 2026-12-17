@@ -31,11 +31,16 @@ jobs:
           [[ "$GITHUB_REF_NAME" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
           test "$GITHUB_REF_NAME" = "v$version"
           test "$version" = "$cargo_version"
-          if ! gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
-            gh release create "$GITHUB_REF_NAME" --verify-tag --draft --title "SQL Atlas $version" --generate-notes
+          git ls-remote --exit-code origin "refs/tags/$GITHUB_REF_NAME" >/dev/null
+          endpoint="repos/$GITHUB_REPOSITORY/releases"
+          id="$(gh api "$endpoint" --paginate --jq ".[] | select(.tag_name == \"$GITHUB_REF_NAME\") | .id")"
+          if [[ -z "$id" ]]; then
+            # A new draft may not appear in list responses right away.
+            id="$(gh api --method POST "$endpoint" \
+              -f tag_name="$GITHUB_REF_NAME" -f target_commitish="$GITHUB_SHA" \
+              -f name="SQL Atlas $version" -F draft=true -F generate_release_notes=true --jq '.id')"
           fi
-          id="$(gh api "repos/$GITHUB_REPOSITORY/releases" --paginate --jq ".[] | select(.tag_name == \"$GITHUB_REF_NAME\") | .id")"
-          test -n "$id"
+          [[ "$id" =~ ^[0-9]+$ ]]
           echo "id=$id" >> "$GITHUB_OUTPUT"
   desktop:
     needs: draft
@@ -102,7 +107,7 @@ jobs:
           releaseId: ${{ needs.draft.outputs.id }}
           args: --target ${{ matrix.target }} --bundles ${{ matrix.bundles }}
   publish:
-    needs: desktop
+    needs: [draft, desktop]
     runs-on: ubuntu-24.04
     permissions:
       contents: write
@@ -111,6 +116,7 @@ jobs:
       - name: Upload checksums and publish verified bundles
         env:
           GH_TOKEN: ${{ github.token }}
+          RELEASE_ID: ${{ needs.draft.outputs.id }}
         run: |
           set -euo pipefail
           mkdir release-assets
@@ -122,4 +128,5 @@ jobs:
           test "${#files[@]}" -ge 6
           sha256sum -- "${files[@]}" > SHA256SUMS.txt
           gh release upload "$GITHUB_REF_NAME" SHA256SUMS.txt --clobber
-          gh release edit "$GITHUB_REF_NAME" --draft=false
+          gh api --method PATCH "repos/$GITHUB_REPOSITORY/releases/$RELEASE_ID" \
+            -F draft=false --jq '.html_url'
