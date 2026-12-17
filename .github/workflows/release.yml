@@ -103,7 +103,7 @@ jobs:
           APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
         with:
           projectPath: apps/desktop-mobile
-          tauriScript: npm run tauri --
+          tauriScript: npm run tauri
           releaseId: ${{ needs.draft.outputs.id }}
           args: --target ${{ matrix.target }} --bundles ${{ matrix.bundles }}
   publish:
