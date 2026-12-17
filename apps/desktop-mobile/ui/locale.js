@@ -26,6 +26,7 @@ function setLanguage(next) {
     const key = el.dataset.text;
     el.outerHTML = localeText(key, translations.get(key));
   }
+  refreshAtlasMessages();
   const note = document.getElementById("notes");
   if (note) note.placeholder = language === "en" ? english.notes : "یادداشت این درس…";
   const body = document.getElementById("dialogBody");

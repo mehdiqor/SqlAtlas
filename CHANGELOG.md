@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.0.2
+
+- Updated the SQL Lab mode label and visible application errors immediately on language changes.
+
 ## 1.0.1
 
 - Restored controls in the packaged WebView and added browser interaction coverage under the application security policy.

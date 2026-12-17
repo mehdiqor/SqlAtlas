@@ -165,7 +165,7 @@ async function disconnect(t, cancel = false) {
   try {
     await request("sessions/" + id, "DELETE", { cancel });
   } catch (e) {
-    showAlert(e.message);
+    showAlert(e);
   }
 }
 function openLesson(id) {
@@ -201,7 +201,7 @@ function openProject(i) {
   go("lab");
 }
 function labpage() {
-  return `<div class="labTitle flex"><div><div class="eyebrow flex"><i class="led"></i> ${sqliteMode() ? "SQLite · " + atlasText("Offline", "آفلاین") : "SQL Server"}</div><h1>Query workspace</h1></div><div class="spacer"></div>
+  return `<div class="labTitle flex"><div><div class="eyebrow flex"><i class="led"></i> <span id="labModeLabel"></span></div><h1>Query workspace</h1></div><div class="spacer"></div>
  <button id="watch" data-click="toggleMonitor" aria-pressed="false" ${appMode.capabilities.activity ? "" : "hidden"}>${icon("speed", 16)} Activity</button><button data-click="showDialog" data-value="Guide">${icon("book", 16)} Lab guide</button>
  <button data-click="showDialog" data-value="History">History</button><button ${labs.includes("NovaRetail") ? "" : "hidden"} class="taskButton" data-click="showDialog" data-value="Challenges">${icon("level", 16)} Challenges</button></div>
  <div id="activity"></div><div id="labAlert" role="alert"></div><div class="studio"><section class="schema"><div class="schemaTop flex">${icon("db", 17)}<select id="dataset" aria-label="Database" data-change="database">${labs.map((n) => `<option>${n}</option>`).join("")}</select></div>
@@ -217,6 +217,7 @@ function labpage() {
 }
 function mountLab() {
   if (current !== "lab") return;
+  setAtlasMessage($("labModeLabel"), sqliteMode() ? ["SQLite · Offline", "SQLite · آفلاین"] : "SQL Server");
   selectTab(active.key);
   if (active.group && !sqliteMode() && !activityMonitor) toggleMonitor();
 }
@@ -226,7 +227,7 @@ function selectTab(key) {
   active = t;
   editor?.destroy();
   $("dataset").value = t.db;
-  $("labAlert").textContent = "";
+  showAlert("");
   editor = createStudio(
     $("editor"),
     t.sql,
@@ -267,7 +268,7 @@ function formatQuery() {
   try {
     editor.format();
   } catch (e) {
-    showAlert(e.message);
+    showAlert(e);
   }
 }
 function setPlan(plan) {
@@ -279,7 +280,7 @@ function toggleOption(name) {
   render();
 }
 function showAlert(message) {
-  if ($("labAlert")) $("labAlert").textContent = message;
+  setAtlasMessage($("labAlert"), message);
 }
 async function refreshTree() {
   const db = active.db;
@@ -288,7 +289,7 @@ async function refreshTree() {
     trees[db] = result.rows;
     if (current === "lab" && active.db === db) paintTree();
   } catch (e) {
-    showAlert(e.message);
+    showAlert(e);
   }
 }
 function paintTree() {
@@ -358,16 +359,17 @@ async function resetLab() {
     render();
     await refreshTree();
   } catch (e) {
-    showAlert(e.message);
+    showAlert(e);
   }
 }
 function taskPanel() {
   const t = active,
     l = t.lesson && getLesson(t.lesson);
   if (t.requiresServer || (l && sqliteMode() && !lessonMetadata[l.id]?.offline)) {
-    $("task").textContent = atlasText("The original exercise requires SQL Server. This tab contains a SQLite practice query.", "تمرین اصلی به SQL Server نیاز دارد. این تب شامل پرس‌وجوی تمرینی SQLite است.");
+    setAtlasMessage($("task"), ["The original exercise requires SQL Server. This tab contains a SQLite practice query.", "تمرین اصلی به SQL Server نیاز دارد. این تب شامل پرس‌وجوی تمرینی SQLite است."]);
     return;
   }
+  setAtlasMessage($("task"), "");
   if (l) {
     const steps = t.group ? sessions[l.id] : null;
     $("task").innerHTML = `<div class="lessonBar"><button data-click="go" data-value="${l.id}">← ${esc(l.title)}</button>
@@ -376,7 +378,7 @@ function taskPanel() {
     const [name, desc, cols] = tasks[t.task];
     $("task").innerHTML =
       `<div class="brief"><b>${name}</b>${localeText("retail." + t.task, desc)}<div class="flex"><code>${cols}</code><span class="spacer"></span><button data-click="showSolution">Solution</button><button data-click="checkAnswer">Check answer</button></div></div>`;
-  } else $("task").innerHTML = "";
+  }
 }
 function loadStep(i) {
   const [who, sql] = sessions[active.lesson][i];
@@ -435,7 +437,7 @@ async function runOrCancel() {
     await disconnect(t, true);
     t.stopping = false;
     t.busy = false;
-    t.output = { error: "Execution stopped. Session disconnected." };
+    t.output = { error: ["Execution stopped. Session disconnected.", "اجرا متوقف شد و نشست قطع شد."] };
     render();
     return;
   }
@@ -516,7 +518,7 @@ async function executeTab(grade) {
       await refreshTree();
   } catch (e) {
     if (t.session === session) {
-      t.output = { error: e.message };
+      t.output = { error: e };
       await disconnect(t);
       t.busy = false;
       render();
@@ -556,7 +558,7 @@ function render() {
   }
   let html = `<div class="resultsHead flex">${["Results", "Messages", "Plan"].map((n) => `<button class="plain" aria-pressed="${t.section === n}" data-click="resultSection" data-value="${n}">${n}</button>`).join("")}<small id="fresh">${t.sql !== t.executed ? "Previous run" : t.selection ? "Selection" : ""}</small><span class="spacer"></span>${out.time !== undefined ? out.time + " ms" : ""}</div>`;
   if (out.error)
-    html += `<div class="errorBox"><b>${out.number ? "SQL " + out.number + " · Line " + out.line : "Execution error"}</b><pre>${esc(out.error)}</pre></div>`;
+    html += `<div class="errorBox"><b>${out.number ? "SQL " + out.number + " · Line " + out.line : "Execution error"}</b><pre data-query-error></pre></div>`;
   if (out.grade) html += '<div class="notice">' + esc(out.grade) + "</div>";
   if (t.section === "Messages")
     html +=
@@ -568,6 +570,7 @@ function render() {
       (out.plans || []).map(planTree).join("") + (out.sqlitePlans || []).map(sqlitePlanTree).join("") || '<p class="empty">Select a plan mode and run a query.</p>' ;
   else if (out.results?.length) html += gridHtml(t, out.results);
   $("output").innerHTML = html;
+  if (out.error) setAtlasMessage($("output").querySelector("[data-query-error]"), out.error);
 }
 function gridHtml(t, sets) {
   const g = sets[t.result],
@@ -655,7 +658,9 @@ function toggleMonitor() {
       if (activityMonitor !== poll) return;
       stopMonitor();
       $("watch")?.setAttribute("aria-pressed", "false");
-      box.textContent = error.message;
+      const message = document.createElement("span");
+      setAtlasMessage(message, error);
+      box.replaceChildren(message);
     }
   }
   refresh();

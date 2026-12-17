@@ -48,7 +48,7 @@ docker compose down</pre>
     </form>`;
   const field = (id) => document.getElementById(id);
   const on = (id, handler) => field(id)?.addEventListener("click", handler);
-  const status = (message) => { field("settingsStatus").textContent = message; };
+  const status = (message) => setAtlasMessage(field("settingsStatus"), message);
   let busy = false;
   async function perform(action) {
     if (busy) return;
@@ -56,7 +56,7 @@ docker compose down</pre>
     try {
       await action();
     } catch (error) {
-      status(error.message);
+      status(error);
     } finally {
       busy = false;
     }

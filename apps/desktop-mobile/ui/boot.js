@@ -11,14 +11,42 @@ const errors = {
 function atlasText(en, fa) {
   return typeof language !== "undefined" && language === "fa" ? fa : en;
 }
+class AtlasError extends Error {
+  constructor(key) {
+    const translations = Object.hasOwn(errors, key)
+      ? errors[key]
+      : ["SQL Atlas could not complete the operation.", "انجام عملیات ممکن نبود."];
+    super(atlasText(...translations));
+    this.translations = translations;
+  }
+}
+
+const liveMessages = new WeakMap();
+
+function setAtlasMessage(element, message) {
+  if (!element) return;
+  const translations = message instanceof AtlasError ? message.translations : Array.isArray(message) ? message : null;
+  if (translations) liveMessages.set(element, translations);
+  else liveMessages.delete(element);
+  element.toggleAttribute("data-atlas-message", Boolean(translations));
+  element.textContent = translations ? atlasText(...translations) : message instanceof Error ? message.message : message;
+}
+
+function refreshAtlasMessages() {
+  for (const element of document.querySelectorAll("[data-atlas-message]")) {
+    const translations = liveMessages.get(element);
+    if (translations) element.textContent = atlasText(...translations);
+  }
+}
+
 async function invokeAtlas(command, args) {
   try {
     return await window.__TAURI__.core.invoke(command, args);
   } catch (error) {
-    const pair = errors[error?.key];
-    throw new Error(pair ? atlasText(...pair) : atlasText("SQL Atlas could not complete the operation.", "انجام عملیات ممکن نبود."));
+    throw new AtlasError(error?.key);
   }
 }
+
 let appMode = {
   engine: "sqlite", training: false, databases: ["NovaRetail", "SqlLearning"],
   capabilities: { actualPlan: false, statistics: false, activity: false, reset: true },

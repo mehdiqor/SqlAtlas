@@ -39,11 +39,16 @@ try {
         case "get_mode": return mode;
         case "load_learning_data": return saved();
         case "save_learning_data": sessionStorage.setItem("snapshot", JSON.stringify({ ...saved(), ...args.values })); return;
-        case "get_database_schema": return { rows: [["main", "Orders", "USER_TABLE", "Id", "INTEGER", null, null, 1]] };
+        case "get_database_schema":
+          if (window.failSchema) throw { key: "invalid_request" };
+          return { rows: [["main", "Orders", "USER_TABLE", "Id", "INTEGER", null, null, 1]] };
         case "list_connections": return [];
         case "close_session": return;
         case "cancel_query": window.releaseQuery?.(); return;
         case "execute_query":
+          if (args.query.sql === "SELECT invalid_request") throw { key: "invalid_request" };
+          if (args.query.sql === "SELECT driver_error")
+            return { results: [], plans: [], sqlitePlans: [], error: "no such column: driver_error", transactions: 0 };
           if (args.query.sql === "SELECT slow") await new Promise((resolve) => { window.releaseQuery = resolve; });
           if (args.query.plan === "estimated")
             return { results: [], plans: [], sqlitePlans: [[{ id: 2, parent: 0, detail: "SCAN Orders" }]] };
@@ -122,6 +127,31 @@ try {
   await change("fa");
   assert.equal(await page.evaluate(() => active.session), id);
   assert.equal(await page.evaluate(() => editor.sql()), "SELECT Id FROM Orders;");
+  const badge = page.locator("#labModeLabel");
+  assert.equal(await badge.textContent(), "SQLite · آفلاین");
+  await page.evaluate(() => editor.view.setValue("SELECT invalid_request"));
+  await page.click("#run");
+  const queryError = page.locator("[data-query-error]");
+  await queryError.filter({ hasText: "تنظیمات اتصال یا دستور SQL را بررسی کنید." }).waitFor();
+  await page.evaluate(() => { window.failSchema = true; });
+  await page.getByRole("button", { name: "Refresh", exact: true }).click();
+  const labAlert = page.locator("#labAlert");
+  await labAlert.filter({ hasText: "تنظیمات اتصال یا دستور SQL را بررسی کنید." }).waitFor();
+  const sessionAfterError = await page.evaluate(() => active.session);
+  await change("en");
+  assert.equal(await badge.textContent(), "SQLite · Offline");
+  assert.equal(await queryError.innerText(), "Check the connection settings or SQL query.");
+  assert.equal(await labAlert.innerText(), "Check the connection settings or SQL query.");
+  assert.equal(await page.evaluate(() => active.session), sessionAfterError);
+  assert.equal(await page.evaluate(() => editor.sql()), "SELECT invalid_request");
+  await change("fa");
+  assert.equal(await badge.textContent(), "SQLite · آفلاین");
+  assert.equal(await queryError.innerText(), "تنظیمات اتصال یا دستور SQL را بررسی کنید.");
+  await page.evaluate(() => editor.view.setValue("SELECT driver_error"));
+  await page.click("#run");
+  await queryError.filter({ hasText: "no such column: driver_error" }).waitFor();
+  await change("en");
+  assert.equal(await queryError.innerText(), "no such column: driver_error");
   await page.click("#atlasSettings");
   await page.locator("#atlasSettingsDialog[open]").waitFor();
   await page.click("#closeSettings");
