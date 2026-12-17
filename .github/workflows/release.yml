@@ -10,6 +10,8 @@ concurrency:
 jobs:
   quality:
     uses: ./.github/workflows/ci.yml
+    with:
+      macos_runner: macos-15-intel
   integration:
     uses: ./.github/workflows/integration.yml
   draft:
@@ -51,8 +53,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { os: macos-15, target: aarch64-apple-darwin, bundles: 'app,dmg' }
-          - { os: macos-15, target: x86_64-apple-darwin, bundles: 'app,dmg' }
+          - { os: macos-15-intel, target: aarch64-apple-darwin, bundles: 'app,dmg' }
+          - { os: macos-15-intel, target: x86_64-apple-darwin, bundles: 'app,dmg' }
           - { os: windows-2025, target: x86_64-pc-windows-msvc, bundles: 'nsis,msi' }
           - { os: windows-2025, target: aarch64-pc-windows-msvc, bundles: nsis }
           - { os: ubuntu-24.04, target: x86_64-unknown-linux-gnu, bundles: 'appimage,deb,rpm' }
