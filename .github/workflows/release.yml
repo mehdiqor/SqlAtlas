@@ -93,17 +93,40 @@ jobs:
             fs.appendFileSync(GITHUB_ENV, "SQL_ATLAS_SIGNED_UPDATES=1\n");
           }
           JS
-      - uses: tauri-apps/tauri-action@v1
+      - name: Configure macOS signing
+        if: runner.os == 'macOS'
+        shell: bash
         env:
-          GITHUB_TOKEN: ${{ github.token }}
-          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
-          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
           APPLE_CERTIFICATE: ${{ secrets.APPLE_CERTIFICATE }}
           APPLE_CERTIFICATE_PASSWORD: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
           APPLE_SIGNING_IDENTITY: ${{ secrets.APPLE_SIGNING_IDENTITY }}
           APPLE_ID: ${{ secrets.APPLE_ID }}
           APPLE_PASSWORD: ${{ secrets.APPLE_PASSWORD }}
           APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+        run: |
+          node --input-type=module <<'JS'
+          import fs from "node:fs";
+          import { randomUUID } from "node:crypto";
+
+          const signing = ["APPLE_CERTIFICATE", "APPLE_CERTIFICATE_PASSWORD", "APPLE_SIGNING_IDENTITY",
+            "APPLE_ID", "APPLE_PASSWORD", "APPLE_TEAM_ID"];
+          const env = process.env;
+          if (!env.APPLE_CERTIFICATE && !env.APPLE_SIGNING_IDENTITY) {
+            fs.appendFileSync(env.GITHUB_ENV, "APPLE_SIGNING_IDENTITY=-\n");
+          } else {
+            for (const name of signing) {
+              if (env[name] || (name === "APPLE_CERTIFICATE_PASSWORD" && env.APPLE_CERTIFICATE)) {
+                const end = randomUUID();
+                fs.appendFileSync(env.GITHUB_ENV, `${name}<<${end}\n${env[name] || ""}\n${end}\n`);
+              }
+            }
+          }
+          JS
+      - uses: tauri-apps/tauri-action@v1
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
         with:
           projectPath: apps/desktop-mobile
           tauriScript: npm run tauri

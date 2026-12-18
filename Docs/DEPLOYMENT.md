@@ -2,7 +2,7 @@
 
 Set the same version in the Cargo workspace and Tauri configuration and update `Cargo.lock`. A semantic version tag such as `v1.0.0` runs the quality gates and SQL Server integration workflow. The release workflow stages Windows, macOS and Linux packages in a draft. It uploads checksums and publishes after the matrix passes.
 
-Tauri uses the signing credentials configured for each platform. macOS notarization uses `APPLE_CERTIFICATE`, `APPLE_CERTIFICATE_PASSWORD`, `APPLE_SIGNING_IDENTITY`, `APPLE_ID`, `APPLE_PASSWORD` and `APPLE_TEAM_ID`. Windows ARM packages use NSIS. Production Windows Authenticode signing requires a Windows signing setup in the repository.
+Tauri uses the signing credentials configured for each platform. macOS notarization uses `APPLE_CERTIFICATE`, `APPLE_CERTIFICATE_PASSWORD`, `APPLE_SIGNING_IDENTITY`, `APPLE_ID`, `APPLE_PASSWORD` and `APPLE_TEAM_ID`. When no macOS signing identity or certificate is configured, the workflow signs the macOS packages ad hoc. These packages lack Apple notarization. Windows ARM packages use NSIS. Production Windows Authenticode signing requires a Windows signing setup in the repository.
 
 Configure the repository variable `TAURI_UPDATER_PUBLIC_KEY` and the secrets `TAURI_SIGNING_PRIVATE_KEY` and `TAURI_SIGNING_PRIVATE_KEY_PASSWORD` to generate and verify signed desktop updates. Distribute the configured binaries through the same repository's GitHub Release. Local development packages use the offline workflow without contacting an update endpoint. [Tauri updater configuration](https://v2.tauri.app/plugin/updater/)
 
